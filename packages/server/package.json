@@ -11,6 +11,10 @@
   },
   "dependencies": {
     "@x402-flight-scaffold/shared": "0.1.0",
+    "@x402/avm": "^2.16.0",
+    "@x402/core": "^2.16.0",
+    "@x402/express": "^2.16.0",
+    "algosdk": "^3.6.0",
     "cors": "^2.8.5",
     "dotenv": "^16.4.7",
     "express": "^4.21.2"
