@@ -1,19 +1,157 @@
-export type FlightSearchQuery = {
-  origin: string;
-  destination: string;
-  departureDate: string;
-  passengers?: number;
-};
+import { z } from 'zod';
 
-export type PaymentRequirements = {
-  price: string;
-  network: string;
-  asset: string;
-  payTo: string;
-  facilitator: string;
-};
+/**
+ * Shared zod schemas + inferred types for the x402 flight-search demo.
+ *
+ * These describe the contract between the agent, the resource server's paid
+ * tools (`search_flights`, `enrich_offers`), and the structured UI response.
+ * See OUTLINE.md sections "MCP Tool Shape" and "Structured Response Schema".
+ *
+ * Monetary fields are kept as strings to match the OUTLINE wire format and to
+ * avoid float rounding (micro-USDC math happens with BigInt elsewhere).
+ */
 
-export type FlightSearchResult = {
-  summary: string;
-  flights: unknown[];
-};
+// ---------------------------------------------------------------------------
+// Search constraints (shared by the search tool input and the response panel)
+// ---------------------------------------------------------------------------
+
+export const TripTypeSchema = z.enum(['one-way', 'round-trip']);
+export type TripType = z.infer<typeof TripTypeSchema>;
+
+/**
+ * Parsed search intent. OUTLINE shows two near-identical shapes (the MCP
+ * `search_flights` input uses `departureDate`/`preferredDepartureWindow`; the
+ * response `constraints` panel uses `date`/`preferredDeparture`). We define a
+ * single canonical shape with the MCP-input field names and reuse it in both
+ * places. `preferredDepartureWindow` and `priorities` are left open-ended
+ * strings since OUTLINE does not enumerate their full closed sets.
+ */
+export const SearchConstraintsSchema = z.object({
+  origin: z.string(),
+  destination: z.string(),
+  departureDate: z.string(),
+  tripType: TripTypeSchema,
+  preferredDepartureWindow: z.string().optional(),
+  maxStops: z.number().int().nonnegative(),
+  priorities: z.array(z.string())
+});
+export type SearchConstraints = z.infer<typeof SearchConstraintsSchema>;
+
+// ---------------------------------------------------------------------------
+// MCP tool inputs
+// ---------------------------------------------------------------------------
+
+/** Input to the paid `search_flights` MCP tool (cheap tier). */
+export const SearchToolInputSchema = z.object({
+  searchIntentId: z.string(),
+  message: z.string(),
+  constraints: SearchConstraintsSchema
+});
+export type SearchToolInput = z.infer<typeof SearchToolInputSchema>;
+
+/**
+ * Input to the paid `enrich_offers` MCP tool (enrich tier).
+ * Hard cap: 1..4 offer ids per call (price scales with count; >4 is rejected).
+ */
+export const EnrichToolInputSchema = z.object({
+  searchIntentId: z.string(),
+  offerIds: z.array(z.string()).min(1).max(4)
+});
+export type EnrichToolInput = z.infer<typeof EnrichToolInputSchema>;
+
+// ---------------------------------------------------------------------------
+// Flight cards
+// ---------------------------------------------------------------------------
+
+export const PriceBandSchema = z.enum(['low', 'medium', 'high']);
+export type PriceBand = z.infer<typeof PriceBandSchema>;
+
+export const CarbonLabelSchema = z.enum(['low', 'medium', 'high']);
+export type CarbonLabel = z.infer<typeof CarbonLabelSchema>;
+
+/** Confirmed money price, only present once an offer is enriched. */
+export const PriceSchema = z.object({
+  amount: z.string(),
+  currency: z.string()
+});
+export type Price = z.infer<typeof PriceSchema>;
+
+/** Estimated carbon, only present once an offer is enriched. */
+export const CarbonSchema = z.object({
+  kgCo2e: z.number(),
+  label: CarbonLabelSchema,
+  estimated: z.boolean()
+});
+export type Carbon = z.infer<typeof CarbonSchema>;
+
+export const FlightSchema = z.object({
+  id: z.string(),
+  airline: z.string(),
+  flightNumbers: z.array(z.string()),
+  departureAirport: z.string(),
+  arrivalAirport: z.string(),
+  departureTime: z.string(),
+  arrivalTime: z.string(),
+  durationMinutes: z.number().int().nonnegative(),
+  stops: z.number().int().nonnegative(),
+  priceBand: PriceBandSchema,
+  enriched: z.boolean(),
+  // Expensive fields: null until the offer is enriched.
+  price: PriceSchema.nullable(),
+  carbon: CarbonSchema.nullable(),
+  score: z.number(),
+  badges: z.array(z.string()),
+  explanation: z.string()
+});
+export type Flight = z.infer<typeof FlightSchema>;
+
+// ---------------------------------------------------------------------------
+// Recommendation
+// ---------------------------------------------------------------------------
+
+export const RecommendationSchema = z.object({
+  flightId: z.string(),
+  reason: z.string()
+});
+export type Recommendation = z.infer<typeof RecommendationSchema>;
+
+// ---------------------------------------------------------------------------
+// Payment summary / budget banner
+// ---------------------------------------------------------------------------
+
+export const PaymentCallSchema = z.object({
+  tool: z.string(),
+  /** Present for enrich_offers (number of offers in the batch). */
+  count: z.number().int().positive().optional(),
+  price: z.string()
+});
+export type PaymentCall = z.infer<typeof PaymentCallSchema>;
+
+export const StoppedReasonSchema = z.enum([
+  'completed',
+  'budget_reached',
+  'insufficient_funds'
+]);
+export type StoppedReason = z.infer<typeof StoppedReasonSchema>;
+
+export const PaymentSummarySchema = z.object({
+  currency: z.string(),
+  cap: z.string(),
+  spent: z.string(),
+  calls: z.array(PaymentCallSchema),
+  stoppedReason: StoppedReasonSchema
+});
+export type PaymentSummary = z.infer<typeof PaymentSummarySchema>;
+
+// ---------------------------------------------------------------------------
+// Full structured response streamed to the UI
+// ---------------------------------------------------------------------------
+
+export const StructuredResponseSchema = z.object({
+  summary: z.string(),
+  constraints: SearchConstraintsSchema,
+  recommendation: RecommendationSchema,
+  payment: PaymentSummarySchema,
+  flights: z.array(FlightSchema)
+});
+export type StructuredResponse = z.infer<typeof StructuredResponseSchema>;

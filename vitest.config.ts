@@ -1,0 +1,21 @@
+import { fileURLToPath } from 'node:url';
+import { defineConfig } from 'vitest/config';
+
+// Resolve workspace packages to their TypeScript source. Without these aliases,
+// imports of `@x402-flight-scaffold/*` would follow `main` -> `dist/index.js`,
+// which is not built in this scaffold. Mapping to `src/index.ts` lets tests run
+// straight against source.
+const resolveSrc = (pkg: string) =>
+  fileURLToPath(new URL(`./packages/${pkg}/src/index.ts`, import.meta.url));
+
+export default defineConfig({
+  resolve: {
+    alias: {
+      '@x402-flight-scaffold/shared': resolveSrc('shared'),
+      '@x402-flight-scaffold/agent': resolveSrc('agent')
+    }
+  },
+  test: {
+    include: ['tests/**/*.test.ts', 'packages/**/*.test.ts']
+  }
+});

@@ -1,6 +1,14 @@
-import type { PaymentRequirements } from '@x402-flight-scaffold/shared';
 import type { Request, Response } from 'express';
 import { config } from './config.js';
+
+// Throwaway stub type (replaced in a later x402 phase; do not build on this).
+type PaymentRequirements = {
+  price: string;
+  network: string;
+  asset: string;
+  payTo: string;
+  facilitator: string;
+};
 
 export function getPaymentRequirements(): PaymentRequirements {
   return {

@@ -1,4 +1,10 @@
-import type { FlightSearchQuery } from '@x402-flight-scaffold/shared';
+// Throwaway stub type (replaced in a later phase; do not build on this).
+type FlightSearchQuery = {
+  origin: string;
+  destination: string;
+  departureDate: string;
+  passengers?: number;
+};
 
 export async function interpretMessage(_message: string): Promise<FlightSearchQuery> {
   // TODO: Replace with Vercel AI SDK structured output.
