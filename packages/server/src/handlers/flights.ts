@@ -1,0 +1,100 @@
+/**
+ * MOCK resource-server route handlers (NO payment — that arrives in a later
+ * phase). These wire HTTP requests to the deterministic generator core.
+ */
+
+import type { Request, Response } from 'express';
+import {
+  SearchToolInputSchema,
+  EnrichToolInputSchema
+} from '@x402-flight-scaffold/shared';
+import {
+  generateCandidates,
+  enrichOffers,
+  scoreFlights,
+  pickRecommendation
+} from '../generator/index.js';
+import { config } from '../config.js';
+
+const seed = config.globalSeed;
+
+/**
+ * POST /api/search
+ * Body: SearchToolInput. Generates candidates, filters by maxStops, scores them,
+ * and returns the scored (un-enriched) candidate set.
+ */
+export function searchHandler(req: Request, res: Response): void {
+  const parsed = SearchToolInputSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.flatten() });
+    return;
+  }
+
+  const { searchIntentId, constraints } = parsed.data;
+
+  const candidates = generateCandidates(constraints, { seed });
+
+  // Filter out flights with more stops than allowed. `maxStops` is required by
+  // the schema and 0 (nonstop-only) is meaningful, so guard on `!= null` rather
+  // than truthiness to avoid silently dropping the maxStops === 0 case.
+  const filtered =
+    constraints.maxStops != null
+      ? candidates.filter((f) => f.stops <= constraints.maxStops)
+      : candidates;
+
+  const flights = scoreFlights(filtered, constraints);
+
+  res.status(200).json({ searchIntentId, constraints, flights });
+}
+
+/**
+ * Build a POST /api/enrich/:n handler for a fixed batch size `n` (1..4).
+ * Validates the body, enforces `offerIds.length === n`, enriches + scores the
+ * offers, and returns the enriched flights plus a recommendation.
+ */
+export function makeEnrichHandler(n: number) {
+  return function enrichHandler(req: Request, res: Response): void {
+    const parsed = EnrichToolInputSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ error: parsed.error.flatten() });
+      return;
+    }
+
+    const { searchIntentId, offerIds } = parsed.data;
+
+    if (offerIds.length !== n) {
+      res.status(400).json({
+        error: `expected exactly ${n} offerId(s), got ${offerIds.length}`
+      });
+      return;
+    }
+
+    const enriched = enrichOffers(offerIds, { seed });
+    // We do not have the original constraints on the enrich call; use a neutral
+    // constraint set so scoreFlights/pickRecommendation fall back to their
+    // default priority ordering. Only the priorities field influences scoring.
+    const constraints = neutralConstraints(enriched);
+
+    const flights = scoreFlights(enriched, constraints);
+    const recommendation = pickRecommendation(flights, constraints);
+
+    res.status(200).json({ searchIntentId, flights, recommendation });
+  };
+}
+
+/**
+ * Minimal constraints object for scoring enriched offers. scoreFlights only
+ * reads `priorities` (an empty array triggers its default ordering); the other
+ * fields are filled from the first flight purely to satisfy the type.
+ */
+function neutralConstraints(flights: { departureAirport: string; arrivalAirport: string }[]) {
+  const first = flights[0];
+  return {
+    origin: first?.departureAirport ?? '',
+    destination: first?.arrivalAirport ?? '',
+    departureDate: '',
+    tripType: 'one-way' as const,
+    maxStops: Number.MAX_SAFE_INTEGER,
+    priorities: [] as string[]
+  };
+}

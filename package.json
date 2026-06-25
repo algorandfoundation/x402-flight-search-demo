@@ -13,7 +13,9 @@
     "test": "vitest run"
   },
   "devDependencies": {
+    "@types/supertest": "^6.0.2",
     "concurrently": "^10.0.3",
+    "supertest": "^7.0.0",
     "tsx": "^4.19.2",
     "typescript": "^5.7.3",
     "vitest": "^4.1.9"

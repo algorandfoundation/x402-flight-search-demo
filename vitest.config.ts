@@ -15,6 +15,9 @@ export default defineConfig({
       '@x402-flight-scaffold/agent': resolveSrc('agent'),
       '@x402-flight-scaffold/generator': fileURLToPath(
         new URL('./packages/server/src/generator/index.ts', import.meta.url)
+      ),
+      '@x402-flight-scaffold/server': fileURLToPath(
+        new URL('./packages/server/src/app.ts', import.meta.url)
       )
     }
   },

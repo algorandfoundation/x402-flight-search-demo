@@ -47,7 +47,9 @@ export type SearchConstraints = z.infer<typeof SearchConstraintsSchema>;
 /** Input to the paid `search_flights` MCP tool (cheap tier). */
 export const SearchToolInputSchema = z.object({
   searchIntentId: z.string(),
-  message: z.string(),
+  // Optional: the original NL string the agent parsed. The paid resource route
+  // only needs `constraints`; `message` is informational context for the LLM.
+  message: z.string().optional(),
   constraints: SearchConstraintsSchema
 });
 export type SearchToolInput = z.infer<typeof SearchToolInputSchema>;
