@@ -12,7 +12,10 @@ export default defineConfig({
   resolve: {
     alias: {
       '@x402-flight-scaffold/shared': resolveSrc('shared'),
-      '@x402-flight-scaffold/agent': resolveSrc('agent')
+      '@x402-flight-scaffold/agent': resolveSrc('agent'),
+      '@x402-flight-scaffold/generator': fileURLToPath(
+        new URL('./packages/server/src/generator/index.ts', import.meta.url)
+      )
     }
   },
   test: {

@@ -1,5 +1,8 @@
 import { z } from 'zod';
 
+// Money helpers (micro-USD / 6-decimal USDC math).
+export * from './money.js';
+
 /**
  * Shared zod schemas + inferred types for the x402 flight-search demo.
  *
