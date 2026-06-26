@@ -12,13 +12,32 @@ export * from './tools/index.js';
 // Autonomous model-driven flight-search loop (T5.1). Side-effect free.
 export * from './agent/index.js';
 
-// Skeleton entrypoint for the autonomous flight-search agent.
-// Later phases wire up: Grok via @ai-sdk/xai, the x402 client (agent wallet
-// signer), the paid MCP tools (search_flights / enrich_offers), the budget
-// gate, and the streamed StructuredResponse. For now this just boots.
+// Phase 7 — live runtime composition root + HTTP/SSE server. Side-effect free.
+export * from './runtime/index.js';
+export * from './server/index.js';
+
+// Live entrypoint for the autonomous flight-search agent (Phase 7). Loads `.env`,
+// assembles the real deps (Grok via @ai-sdk/xai, the funded buyer wallet signer,
+// a TestNet AlgorandClient, the paid MCP tools behind the hard budget gate), and
+// serves the SSE endpoint the chat UI streams from.
 async function main(): Promise<void> {
   await import('dotenv/config');
-  console.log('agent skeleton');
+  const { buildLiveAgentDeps } = await import('./runtime/index.js');
+  const { createAgentServer, STREAM_PATH } = await import('./server/index.js');
+
+  const deps = buildLiveAgentDeps();
+  const port = Number(process.env.AGENT_PORT ?? 8788);
+  const server = createAgentServer(deps);
+  server.listen(port, () => {
+    console.log(
+      `Agent SSE server listening on http://localhost:${port}${STREAM_PATH}\n` +
+        `  model:    ${deps.meta.modelId}\n` +
+        `  resource: ${deps.meta.resourceBaseUrl}\n` +
+        `  algod:    ${deps.meta.algodServer}\n` +
+        `  buyer:    ${deps.meta.buyerAddress}\n` +
+        `  cap:      ${deps.budgetCapMicroUsdc.toString()} micro-USDC`
+    );
+  });
 }
 
 // Only run main() when this module is executed directly (e.g. `tsx src/index.ts`

@@ -25,6 +25,25 @@ function numEnv(raw: string | undefined, fallback: number): number {
   return Number.isFinite(n) ? n : fallback;
 }
 
+/** Syntactically valid placeholder address (also the testnet facilitator feePayer). */
+export const PLACEHOLDER_ADDRESS = 'ZMFK2OI7ZBD2U27ISERZC4S6LKM6WMFJPZQ4MYNJDZ2VNBNMBA67RA22AA';
+
+/**
+ * Resolve the resource-server receive address (`payTo`). Precedence:
+ *   MERCHANT_ADDRESS  → a DISTINCT merchant so a live settlement actually moves
+ *                       USDC buyer→merchant (Phase 7 decision);
+ *   AVM_ADDRESS       → back-compat self-pay (merchant == buyer wallet);
+ *   placeholder       → hermetic default (tests advertise this payTo).
+ * Pure (env passed in) so the precedence is unit-testable without module resets.
+ */
+export function resolveMerchantAddress(env: NodeJS.ProcessEnv = process.env): string {
+  const merchant = env.MERCHANT_ADDRESS?.trim();
+  if (merchant) return merchant;
+  const buyer = env.AVM_ADDRESS?.trim();
+  if (buyer) return buyer;
+  return PLACEHOLDER_ADDRESS;
+}
+
 export const config = {
   port: Number(process.env.PORT ?? 8787),
   clientOrigin: process.env.CLIENT_ORIGIN ?? 'http://localhost:5173',
@@ -32,11 +51,10 @@ export const config = {
   // x402 facilitator (GoPlausible testnet facilitator by default).
   facilitatorUrl: process.env.FACILITATOR_URL ?? 'https://facilitator.goplausible.xyz',
 
-  // Merchant (resource server) receive address. PLACEHOLDER: a syntactically
-  // valid, checksummed 58-char Algorand testnet address. The real funded
-  // merchant address lands in Phase 3 via AVM_ADDRESS.
-  avmAddress:
-    process.env.AVM_ADDRESS ?? 'ZMFK2OI7ZBD2U27ISERZC4S6LKM6WMFJPZQ4MYNJDZ2VNBNMBA67RA22AA',
+  // Merchant (resource server) receive address = `payTo`. Distinct MERCHANT_ADDRESS
+  // when set (Phase 7: real buyer→merchant USDC movement), else the buyer wallet
+  // (AVM_ADDRESS, self-pay), else the hermetic placeholder. See resolveMerchantAddress.
+  merchantAddress: resolveMerchantAddress(),
 
   // Facilitator testnet fee payer (covers group fees via fee pooling). Echoed
   // into each route's PaymentRequirements `extra.feePayer` by ExactAvmScheme.

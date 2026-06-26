@@ -1,4 +1,4 @@
-import type { AgentEvent } from '@x402-flight-scaffold/shared';
+import { createAgentEventSSEParser, type AgentEvent } from '@x402-flight-scaffold/shared';
 
 /**
  * The single seam between the UI and whatever produces agent events.
@@ -37,15 +37,90 @@ export function replayTransport(events: AgentEvent[], opts: ReplayOptions = {}):
   };
 }
 
+export interface LiveTransportOptions {
+  /** Agent SSE endpoint. Default `/agent/stream` (Vite proxies it to the agent). */
+  endpoint?: string;
+  /** Injectable fetch (tests pass a stub returning a `ReadableStream` body). */
+  fetchImpl?: typeof fetch;
+}
+
+async function safeText(res: Response): Promise<string> {
+  try {
+    return (await res.text()).slice(0, 300);
+  } catch {
+    return '';
+  }
+}
+
 /**
- * Phase-7 live transport — INTENTIONALLY UNIMPLEMENTED.
+ * Phase-7 LIVE transport. POSTs `{ message }` to the agent SSE endpoint and
+ * reads the response body as a `ReadableStream`, decoding SSE frames into
+ * `AgentEvent`s with the shared codec (identical framing + zod validation as the
+ * server's encoder). NOT `EventSource` — that only does GET, and the prompt is
+ * POSTed.
  *
- * When built, this will POST the prompt to the agent route and read the
- * response body as a `ReadableStream`, parsing SSE-style frames into
- * `AgentEvent`s. It will NOT use `EventSource` (which only does GET); the
- * prompt is POSTed. It still satisfies `AgentTransport`, so the component layer
- * needs zero changes when this lands.
+ * Cancellation: the component consumes this with `for await`; on re-submit /
+ * unmount it `return()`s the generator, which runs the `finally` and aborts the
+ * fetch, so a stale turn never leaks an open connection.
+ *
+ * Degradation: a non-2xx response, a network failure, or a malformed frame is
+ * surfaced as a terminal `error` event (never a thrown rejection the component
+ * would have to catch), matching the replay transport's event-only contract.
  */
-export const liveTransport: AgentTransport = (_message: string): AsyncIterable<AgentEvent> => {
-  throw new Error('liveTransport not implemented (Phase 7)');
-};
+export function createLiveTransport(opts: LiveTransportOptions = {}): AgentTransport {
+  const endpoint = opts.endpoint ?? '/agent/stream';
+  const doFetch = opts.fetchImpl ?? fetch;
+  return function live(message: string): AsyncIterable<AgentEvent> {
+    return (async function* () {
+      const controller = new AbortController();
+      try {
+        const res = await doFetch(endpoint, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', accept: 'text/event-stream' },
+          body: JSON.stringify({ message }),
+          signal: controller.signal
+        });
+        if (!res.ok || !res.body) {
+          const detail = await safeText(res);
+          yield {
+            type: 'error',
+            reason: `agent request failed: HTTP ${res.status}${detail ? ` — ${detail}` : ''}`
+          } satisfies AgentEvent;
+          return;
+        }
+        const parser = createAgentEventSSEParser();
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder();
+        for (;;) {
+          const { value, done } = await reader.read();
+          if (done) {
+            break;
+          }
+          for (const event of parser.push(decoder.decode(value, { stream: true }))) {
+            yield event;
+          }
+        }
+        // Flush any text held in the decoder's multibyte buffer.
+        for (const event of parser.push(decoder.decode())) {
+          yield event;
+        }
+      } catch (err) {
+        // Consumer-initiated abort (generator .return()) is not an error.
+        if (controller.signal.aborted) {
+          return;
+        }
+        yield {
+          type: 'error',
+          reason: err instanceof Error ? err.message : String(err)
+        } satisfies AgentEvent;
+      } finally {
+        // Runs on normal completion AND on early `return()` — aborts the fetch
+        // so a superseded turn doesn't hold the connection open.
+        controller.abort();
+      }
+    })();
+  };
+}
+
+/** Default live transport pointing at the proxied `/agent/stream` endpoint. */
+export const liveTransport: AgentTransport = createLiveTransport();

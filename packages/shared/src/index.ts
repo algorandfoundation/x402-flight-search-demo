@@ -206,3 +206,49 @@ export const AgentEventSchema = z.discriminatedUnion('type', [
   })
 ]);
 export type AgentEvent = z.infer<typeof AgentEventSchema>;
+
+// ---------------------------------------------------------------------------
+// SSE framing for AgentEvent — ONE codec used by BOTH sides (the agent HTTP
+// server encodes; the browser live transport decodes), so the wire format and
+// the zod validation can never drift between producer and consumer. Pure JS:
+// browser-safe and node-safe. Frame = `data: <json>\n\n` per event.
+// ---------------------------------------------------------------------------
+
+/** Encode one AgentEvent as a complete SSE frame (`data: <json>\n\n`). */
+export function encodeAgentEventSSE(event: AgentEvent): string {
+  return `data: ${JSON.stringify(event)}\n\n`;
+}
+
+/**
+ * A stateful, streaming SSE decoder. Feed it decoded text chunks (in order) via
+ * `push`; it buffers partial frames across chunk boundaries and returns the
+ * AgentEvents completed by that chunk. Each `data:` payload is JSON-parsed and
+ * validated with `AgentEventSchema` (throws on malformed/foreign frames).
+ * Lines that are not `data:` (e.g. `: keepalive` comments) are ignored.
+ */
+export function createAgentEventSSEParser(): { push(chunk: string): AgentEvent[] } {
+  let buffer = '';
+  return {
+    push(chunk: string): AgentEvent[] {
+      buffer += chunk;
+      const out: AgentEvent[] = [];
+      let sep: number;
+      // Frames are separated by a blank line (\n\n). CRLF is normalized first.
+      buffer = buffer.replace(/\r\n/g, '\n');
+      while ((sep = buffer.indexOf('\n\n')) !== -1) {
+        const rawFrame = buffer.slice(0, sep);
+        buffer = buffer.slice(sep + 2);
+        const dataPayload = rawFrame
+          .split('\n')
+          .filter((line) => line.startsWith('data:'))
+          .map((line) => line.slice('data:'.length).replace(/^ /, ''))
+          .join('\n');
+        if (dataPayload === '') {
+          continue; // comment-only / keepalive frame
+        }
+        out.push(AgentEventSchema.parse(JSON.parse(dataPayload)));
+      }
+      return out;
+    }
+  };
+}

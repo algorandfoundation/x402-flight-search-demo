@@ -38,7 +38,7 @@ function usd(amount: number): string {
 
 /**
  * Build the five gated route configs keyed by `METHOD path`. Each route advertises
- * the `exact` AVM scheme on Algorand testnet, paying to `config.avmAddress` in
+ * the `exact` AVM scheme on Algorand testnet, paying to `config.merchantAddress` in
  * USDC. `extra.feePayer` is the facilitator fee payer (also overwritten from the
  * facilitator's supported kind, so the two must agree). enrich/N price = N x unit.
  */
@@ -55,7 +55,7 @@ function buildRoutes(): RoutesConfig {
       accepts: {
         scheme: 'exact',
         network,
-        payTo: config.avmAddress,
+        payTo: config.merchantAddress,
         price: usd(config.searchPriceUsd),
         extra: sharedExtra
       }
@@ -67,7 +67,7 @@ function buildRoutes(): RoutesConfig {
       accepts: {
         scheme: 'exact',
         network,
-        payTo: config.avmAddress,
+        payTo: config.merchantAddress,
         price: usd(config.enrichUnitPriceUsd * n),
         extra: sharedExtra
       }

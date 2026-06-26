@@ -10,6 +10,9 @@
  *
  * Env: AVM_PRIVATE_KEY (required), ALGOD_TESTNET_URL (default algonode),
  *      USDC_TESTNET_ASA_ID (default 10458941).
+ *
+ * Pass `--merchant` to opt in the DISTINCT merchant wallet instead, reading
+ * MERCHANT_PRIVATE_KEY (the merchant must be USDC-opted-in to RECEIVE payments).
  */
 import 'dotenv/config';
 import algosdk from 'algosdk';
@@ -19,9 +22,19 @@ const DEFAULT_ALGOD_URL = 'https://testnet-api.algonode.cloud';
 const DEFAULT_USDC_ASA_ID = 10458941;
 
 async function main(): Promise<void> {
-  const base64Key = process.env.AVM_PRIVATE_KEY;
+  const useMerchant = process.argv.includes('--merchant');
+  const keyVar = useMerchant ? 'MERCHANT_PRIVATE_KEY' : 'AVM_PRIVATE_KEY';
+  const base64Key = process.env[keyVar];
   if (!base64Key) {
-    console.error('AVM_PRIVATE_KEY is not set. Run `npx tsx scripts/gen-key.ts` and save it to .env.');
+    if (useMerchant) {
+      console.error(
+        `${keyVar} is not set. The opt-in transaction must be signed by the merchant, so this ` +
+          'script needs its key. If you hold the merchant in a wallet (Pera/Lute/Defly), opt it ' +
+          'into USDC there instead and skip this script — only MERCHANT_ADDRESS is needed to run the demo.'
+      );
+    } else {
+      console.error(`${keyVar} is not set. Run \`npx tsx scripts/gen-key.ts\` and save it to .env.`);
+    }
     process.exit(1);
   }
 
@@ -30,6 +43,16 @@ async function main(): Promise<void> {
 
   const sk = secretKeyFromBase64(base64Key);
   const address = deriveAddress(base64Key);
+
+  // Guard the .env paste error: the key must match MERCHANT_ADDRESS (the payTo).
+  if (useMerchant && process.env.MERCHANT_ADDRESS?.trim() && process.env.MERCHANT_ADDRESS.trim() !== address) {
+    console.error(
+      `MERCHANT_ADDRESS (${process.env.MERCHANT_ADDRESS.trim()}) != address derived from MERCHANT_PRIVATE_KEY (${address}). ` +
+        'Paste the matching pair from one `gen-key` run into .env.'
+    );
+    process.exit(1);
+  }
+
   const algodClient = new algosdk.Algodv2('', algodUrl, '');
 
   console.log(`Address: ${address}`);
