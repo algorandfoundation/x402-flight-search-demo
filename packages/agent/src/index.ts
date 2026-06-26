@@ -9,6 +9,9 @@ export * from './wallet/index.js';
 // Paid MCP flight tools + hard budget gate (T4.1). Also side-effect free.
 export * from './tools/index.js';
 
+// Autonomous model-driven flight-search loop (T5.1). Side-effect free.
+export * from './agent/index.js';
+
 // Skeleton entrypoint for the autonomous flight-search agent.
 // Later phases wire up: Grok via @ai-sdk/xai, the x402 client (agent wallet
 // signer), the paid MCP tools (search_flights / enrich_offers), the budget

@@ -160,3 +160,49 @@ export const StructuredResponseSchema = z.object({
   flights: z.array(FlightSchema)
 });
 export type StructuredResponse = z.infer<typeof StructuredResponseSchema>;
+
+// ---------------------------------------------------------------------------
+// Agent loop SSE events (browser-safe: the frontend consumes these in Phase 6)
+// ---------------------------------------------------------------------------
+
+/**
+ * Per-tool outcome inside a `step` event. `paidMicroUsdc` is the ATOMIC
+ * micro-USDC settled spend attributable to this tool call, kept as a STRING
+ * (bigints are not JSON-serializable). `count` mirrors the enrich batch size.
+ */
+export const AgentToolResultEventSchema = z.object({
+  tool: z.string(),
+  status: z.enum(['ok', 'budget_reached', 'payment_failed']),
+  /** Atomic micro-USDC settled this call, as a decimal string. Present for `ok`. */
+  paidMicroUsdc: z.string().optional(),
+  /** Enrich batch size, when applicable. */
+  count: z.number().int().positive().optional()
+});
+export type AgentToolResultEvent = z.infer<typeof AgentToolResultEventSchema>;
+
+/**
+ * Discriminated union streamed by `runFlightAgent`:
+ *   - `step`  — one per model step (onStepFinish): the tools it called and
+ *               their outcomes. Money is in ATOMIC micro-USDC strings.
+ *   - `done`  — terminal success; carries the composed StructuredResponse
+ *               (whose `payment` money fields are FORMATTED USD strings).
+ *   - `error` — terminal failure with a human-readable reason.
+ */
+export const AgentEventSchema = z.discriminatedUnion('type', [
+  z.object({
+    type: z.literal('step'),
+    stepNumber: z.number().int().nonnegative(),
+    toolCalls: z.array(z.string()),
+    toolResults: z.array(AgentToolResultEventSchema),
+    totalTokens: z.number().int().nonnegative().optional()
+  }),
+  z.object({
+    type: z.literal('done'),
+    response: StructuredResponseSchema
+  }),
+  z.object({
+    type: z.literal('error'),
+    reason: z.string()
+  })
+]);
+export type AgentEvent = z.infer<typeof AgentEventSchema>;
