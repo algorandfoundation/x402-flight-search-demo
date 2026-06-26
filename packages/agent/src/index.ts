@@ -1,4 +1,4 @@
-import { pathToFileURL } from 'node:url';
+import { pathToFileURL, fileURLToPath } from 'node:url';
 
 // Public surface of the agent package: the buyer-wallet pure logic
 // (address derivation + readiness evaluation). Importing this module is
@@ -17,11 +17,16 @@ export * from './runtime/index.js';
 export * from './server/index.js';
 
 // Live entrypoint for the autonomous flight-search agent (Phase 7). Loads `.env`,
-// assembles the real deps (Grok via @ai-sdk/xai, the funded buyer wallet signer,
+// assembles the real deps (Gemini via @ai-sdk/google, the funded buyer wallet signer,
 // a TestNet AlgorandClient, the paid MCP tools behind the hard budget gate), and
 // serves the SSE endpoint the chat UI streams from.
 async function main(): Promise<void> {
-  await import('dotenv/config');
+  // Load the monorepo-ROOT .env regardless of cwd. `npm run dev -w <pkg>` runs
+  // with cwd = the package dir, so plain `dotenv/config` (cwd-relative) loads
+  // packages/agent/.env (which doesn't exist) and the required keys look
+  // "missing". Resolve the root .env relative to THIS file instead.
+  const { config: loadEnv } = await import('dotenv');
+  loadEnv({ path: fileURLToPath(new URL('../../../.env', import.meta.url)) });
   const { buildLiveAgentDeps } = await import('./runtime/index.js');
   const { createAgentServer, STREAM_PATH } = await import('./server/index.js');
 

@@ -83,7 +83,7 @@ describe('flight-tools adversarial (offline budget gate / routing / degradation)
     const search = await tools.searchFlights(DEN_BOS);
     expect(search.status).toBe('ok');
     if (search.status !== 'ok') throw new Error('search should be ok');
-    expect(search.paidMicroUsdc).toBe(SEARCH_PRICE);
+    expect(search.paidMicroUsdc).toBe(SEARCH_PRICE.toString());
 
     const ids = offerIdsFrom(search);
     const enrich = await tools.enrichOffers([ids[0]]);
@@ -102,7 +102,7 @@ describe('flight-tools adversarial (offline budget gate / routing / degradation)
     const first = await tools.searchFlights(DEN_BOS);
     expect(first.status).toBe('ok');
     if (first.status !== 'ok') throw new Error('first search should be ok');
-    expect(first.paidMicroUsdc).toBe(SEARCH_PRICE);
+    expect(first.paidMicroUsdc).toBe(SEARCH_PRICE.toString());
     expect(tools.getSpentMicroUsdc()).toBe(SEARCH_PRICE);
 
     const second = await tools.searchFlights(DEN_BOS);
@@ -128,13 +128,13 @@ describe('flight-tools adversarial (offline budget gate / routing / degradation)
     const one = await tools.enrichOffers([ids[0]]);
     expect(one.status).toBe('ok');
     if (one.status !== 'ok') throw new Error('enrich/1 should be ok');
-    expect(one.paidMicroUsdc).toBe(ENRICH_UNIT_PRICE); // 1 x 20000
+    expect(one.paidMicroUsdc).toBe(ENRICH_UNIT_PRICE.toString()); // 1 x 20000
     expect(tools.getSpentMicroUsdc()).toBe(SEARCH_PRICE + ENRICH_UNIT_PRICE);
 
     const two = await tools.enrichOffers([ids[1], ids[2]]);
     expect(two.status).toBe('ok');
     if (two.status !== 'ok') throw new Error('enrich/2 should be ok');
-    expect(two.paidMicroUsdc).toBe(2n * ENRICH_UNIT_PRICE); // 2 x 20000 = 40000
+    expect(two.paidMicroUsdc).toBe((2n * ENRICH_UNIT_PRICE).toString()); // 2 x 20000 = 40000
 
     expect(tools.getSpentMicroUsdc()).toBe(SEARCH_PRICE + 3n * ENRICH_UNIT_PRICE); // 70000
   });

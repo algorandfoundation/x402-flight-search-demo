@@ -72,13 +72,18 @@ export interface FlightToolsOptions {
 /**
  * Discriminated, never-throwing result of a tool call.
  *  - ok:             server returned 2xx; `data` is the parsed JSON body and
- *                    `paidMicroUsdc` is the settled spend attributable to this call.
+ *                    `paidMicroUsdc` is the settled spend attributable to this
+ *                    call, as an ATOMIC micro-USDC decimal STRING. It is a string
+ *                    (not a bigint) because the AI SDK feeds this whole result
+ *                    back into the next model request as JSON, and bigints are not
+ *                    JSON-serializable — a bigint here throws "Do not know how to
+ *                    serialize a BigInt" at runtime against a real provider.
  *  - budget_reached: the cap gate aborted payment creation.
  *  - payment_failed: any other failure (verify/settle/transport/non-2xx,
  *                    per-call max filter, signer error, bad input).
  */
 export type ToolResult =
-  | { status: 'ok'; data: unknown; paidMicroUsdc: bigint }
+  | { status: 'ok'; data: unknown; paidMicroUsdc: string }
   | { status: 'budget_reached'; reason: string }
   | { status: 'payment_failed'; reason: string };
 
@@ -204,7 +209,8 @@ export function createFlightTools(opts: FlightToolsOptions): FlightTools {
       return { status: 'payment_failed', reason: `failed to parse response JSON: ${reason}` };
     }
 
-    return { status: 'ok', data, paidMicroUsdc: spent - spentBefore };
+    // STRING (not bigint): this result is JSON-serialized back into the model request.
+    return { status: 'ok', data, paidMicroUsdc: (spent - spentBefore).toString() };
   }
 
   return {

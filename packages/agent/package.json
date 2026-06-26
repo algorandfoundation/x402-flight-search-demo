@@ -10,7 +10,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
-    "@ai-sdk/xai": "^3.0.97",
+    "@ai-sdk/google": "^3.0.84",
     "@algorandfoundation/algokit-utils": "10.0.0-alpha.46",
     "@x402-flight-scaffold/shared": "0.1.0",
     "@x402/avm": "^2.16.0",

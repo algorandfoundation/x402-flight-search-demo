@@ -59,8 +59,12 @@ describe('flight-tools smoke (offline round-trip)', () => {
     expect(Array.isArray(data.flights)).toBe(true);
     expect((data.flights ?? []).length).toBeGreaterThan(0);
 
-    // Settled spend = one search at $0.01 = 10000 micro-USDC.
-    expect(result.paidMicroUsdc).toBe(10_000n);
+    // Settled spend = one search at $0.01 = 10000 micro-USDC, as a STRING.
+    expect(result.paidMicroUsdc).toBe('10000');
     expect(tools.getSpentMicroUsdc()).toBe(10_000n);
+
+    // Regression guard: the result is fed back into the model request as JSON, so
+    // it MUST be JSON-serializable (a bigint here throws against a real provider).
+    expect(() => JSON.stringify(result)).not.toThrow();
   });
 });

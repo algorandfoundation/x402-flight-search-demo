@@ -9,7 +9,7 @@
  * terminal text is never used for the summary.
  *
  * SIDE-EFFECT-FREE on import: no dotenv, no console, no network, no model. The
- * model and tools are injected (mock in tests, xai at runtime).
+ * model and tools are injected (mock in tests, the live provider at runtime).
  *
  * Halting (defense-in-depth, beyond the per-call cap inside the Phase-4 tools):
  *   stopWhen = [ stepCountIs(maxSteps), spendOrBudgetStop ]
@@ -40,7 +40,7 @@ const DEFAULT_ENRICH_UNIT_PRICE_MICRO_USDC = 20_000n; // $0.02 per offer
 export interface RunFlightAgentOptions {
   /** The user's natural-language request. */
   message: string;
-  /** Injected language model (mock in tests, xai at runtime). */
+  /** Injected language model (mock in tests, the live provider at runtime). */
   model: LanguageModel;
   /** Injected Phase-4 flight tools (real createFlightTools). */
   tools: FlightTools;
@@ -80,7 +80,7 @@ interface StepLike {
 }
 
 function settledFromResult(r: ToolResult): bigint {
-  return r.status === 'ok' ? r.paidMicroUsdc : 0n;
+  return r.status === 'ok' ? BigInt(r.paidMicroUsdc) : 0n;
 }
 
 function enrichCount(input: unknown): number | undefined {
@@ -180,8 +180,8 @@ export async function runFlightAgent(
             status: tr.output.status
           };
           if (tr.output.status === 'ok') {
-            // Events keep money as ATOMIC micro-USDC strings.
-            ev.paidMicroUsdc = tr.output.paidMicroUsdc.toString();
+            // Events keep money as ATOMIC micro-USDC strings (already a string).
+            ev.paidMicroUsdc = tr.output.paidMicroUsdc;
           }
           const count = enrichCount(tr.input);
           if (tr.toolName === ENRICH_TOOL && count !== undefined) {

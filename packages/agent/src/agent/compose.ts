@@ -123,13 +123,13 @@ function buildPaymentCalls(
       continue;
     }
     if (c.tool === SEARCH_TOOL) {
-      out.push({ tool: SEARCH_TOOL, price: formatUsd(c.result.paidMicroUsdc) });
+      out.push({ tool: SEARCH_TOOL, price: formatUsd(BigInt(c.result.paidMicroUsdc)) });
     } else if (c.tool === ENRICH_TOOL) {
       const count = enrichBatchSize(c.input);
       out.push({
         tool: ENRICH_TOOL,
         count,
-        price: formatUsd(c.result.paidMicroUsdc)
+        price: formatUsd(BigInt(c.result.paidMicroUsdc))
       });
     }
   }

@@ -18,9 +18,9 @@
  *   npx tsx scripts/smoke-testnet.ts
  *   npx tsx scripts/smoke-testnet.ts "Cheapest one-way SFO to JFK on August 3rd."
  *
- * Env: XAI_API_KEY, AVM_PRIVATE_KEY (required); MERCHANT_ADDRESS (recommended,
- *      distinct merchant); ALGOD_TESTNET_URL, USDC_TESTNET_ASA_ID,
- *      BUDGET_CAP_MICRO_USDC, SEARCH_PRICE_USD, ENRICH_UNIT_PRICE_USD, XAI_MODEL.
+ * Env: GOOGLE_GENERATIVE_AI_API_KEY, AVM_PRIVATE_KEY (required); MERCHANT_ADDRESS
+ *      (recommended, distinct merchant); ALGOD_TESTNET_URL, USDC_TESTNET_ASA_ID,
+ *      BUDGET_CAP_MICRO_USDC, SEARCH_PRICE_USD, ENRICH_UNIT_PRICE_USD, GEMINI_MODEL.
  */
 import 'dotenv/config';
 import type { AddressInfo } from 'node:net';
@@ -67,19 +67,25 @@ function explorer(address: string): string {
   return `https://lora.algokit.io/testnet/account/${address}`;
 }
 
-/** Poll an account's USDC balance until it differs from `before` or timeout. */
-async function pollUsdcUntilChanged(
+/**
+ * Poll an account's USDC balance until it has risen by at least `targetDelta`
+ * (the full settled spend) or timeout. Waiting for the FULL delta — not just the
+ * first change — avoids reading mid-propagation when several calls settle in
+ * sequence (the first settlement lands before the rest reach the read node).
+ */
+async function pollUsdcUntilDelta(
   client: algosdk.Algodv2,
   address: string,
   asaId: number,
   before: bigint,
+  targetDelta: bigint,
   timeoutMs: number
 ): Promise<bigint> {
   const start = Date.now();
   let current = before;
   while (Date.now() - start < timeoutMs) {
     current = await usdcMicro(client, address, asaId);
-    if (current !== before) return current;
+    if (current - before >= targetDelta) return current;
     await new Promise((r) => setTimeout(r, 1500));
   }
   return current;
@@ -87,7 +93,7 @@ async function pollUsdcUntilChanged(
 
 async function main(): Promise<void> {
   const buyerKey = requireEnv('AVM_PRIVATE_KEY');
-  requireEnv('XAI_API_KEY');
+  requireEnv('GOOGLE_GENERATIVE_AI_API_KEY');
 
   const algodUrl = process.env.ALGOD_TESTNET_URL || DEFAULT_ALGOD_URL;
   const asaId = Number(process.env.USDC_TESTNET_ASA_ID) || DEFAULT_USDC_ASA_ID;
@@ -204,9 +210,9 @@ async function main(): Promise<void> {
   } else if (settledMicro === 0n) {
     merchantAfter = merchantBefore; // nothing paid → no movement expected
   } else {
-    merchantAfter = await pollUsdcUntilChanged(algod, merchant, asaId, merchantBefore, 20_000);
-    if (merchantAfter === merchantBefore) {
-      console.log('  (merchant balance unchanged after 20s — settlement may still be propagating; check the explorer)');
+    merchantAfter = await pollUsdcUntilDelta(algod, merchant, asaId, merchantBefore, settledMicro, 30_000);
+    if (merchantAfter - merchantBefore < settledMicro) {
+      console.log('  (merchant delta below settled spend after 30s — settlement may still be propagating; check the explorer)');
     }
   }
   const buyerAfter = selfPay ? merchantAfter : await usdcMicro(algod, buyer, asaId);

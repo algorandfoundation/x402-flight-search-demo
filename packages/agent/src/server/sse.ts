@@ -9,7 +9,7 @@
  *
  * Deps are INJECTED (model + a fresh tools instance), so this is fully offline-
  * testable with a MockLanguageModelV3 + real `createFlightTools` against the
- * in-process mock-facilitator server — no xai, no live chain.
+ * in-process mock-facilitator server — no live model, no live chain.
  */
 
 import { encodeAgentEventSSE, type AgentEvent } from '@x402-flight-scaffold/shared';

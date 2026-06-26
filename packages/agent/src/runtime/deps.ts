@@ -5,7 +5,7 @@
  * against the REAL Grok model, the REAL funded buyer wallet, and the REAL
  * Algorand TestNet, talking to the already-built x402-gated resource server:
  *
- *   - model:    Grok via `@ai-sdk/xai` (env XAI_API_KEY + XAI_MODEL).
+ *   - model:    Gemini via `@ai-sdk/google` (env GOOGLE_GENERATIVE_AI_API_KEY + GEMINI_MODEL).
  *   - signer:   `toClientAvmSigner(AVM_PRIVATE_KEY)` (base64 64-byte key).
  *   - chain:    a v10 algokit `AlgorandClient` built from ALGOD_TESTNET_URL, the
  *               real params source ExactAvmScheme calls during payload creation.
@@ -19,7 +19,7 @@
  * model + a tools factory directly into the SSE writer.
  */
 
-import { createXai } from '@ai-sdk/xai';
+import { createGoogleGenerativeAI } from '@ai-sdk/google';
 import type { LanguageModel } from 'ai';
 import { AlgorandClient } from '@algorandfoundation/algokit-utils';
 import { toClientAvmSigner, type ClientAvmSigner } from '@x402/avm';
@@ -96,14 +96,14 @@ export interface BuildDepsOptions {
 }
 
 /**
- * Assemble the live runtime config from env. Throws on missing XAI_API_KEY /
- * AVM_PRIVATE_KEY (fail fast at boot, not mid-stream).
+ * Assemble the live runtime config from env. Throws on missing
+ * GOOGLE_GENERATIVE_AI_API_KEY / AVM_PRIVATE_KEY (fail fast at boot, not mid-stream).
  */
 export function buildLiveAgentDeps(opts: BuildDepsOptions = {}): AgentRuntimeConfig {
   const env = opts.env ?? process.env;
 
-  const apiKey = requireEnv(env, 'XAI_API_KEY');
-  const modelId = env.XAI_MODEL?.trim() || 'grok-4';
+  const apiKey = requireEnv(env, 'GOOGLE_GENERATIVE_AI_API_KEY');
+  const modelId = env.GEMINI_MODEL?.trim() || 'gemini-2.5-flash';
   const privateKey = requireEnv(env, 'AVM_PRIVATE_KEY');
 
   const resourceBaseUrl = env.RESOURCE_SERVER_URL?.trim() || 'http://localhost:8787';
@@ -118,7 +118,7 @@ export function buildLiveAgentDeps(opts: BuildDepsOptions = {}): AgentRuntimeCon
   // Optional per-call max-price guard (atomic micro-USDC). Unset = no per-call cap.
   const perCallMaxMicroUsdc = capMicroOptional(env.PER_CALL_MAX_MICRO_USDC);
 
-  const model = createXai({ apiKey })(modelId);
+  const model = createGoogleGenerativeAI({ apiKey })(modelId);
   const signer: ClientAvmSigner = toClientAvmSigner(privateKey);
   const algorandClient = algorandClientFromUrl(algodUrl, algodToken);
 
