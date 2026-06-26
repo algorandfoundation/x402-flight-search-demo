@@ -1,27 +1,10 @@
-import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { search } from './api.js';
+import { App } from './App.js';
 import './styles.css';
 
-function App() {
-  const [message, setMessage] = useState('Find a one-way flight from Denver to Boston on July 12.');
-  const [output, setOutput] = useState<unknown>(null);
-
-  async function runSearch() {
-    const result = await search(message);
-    setOutput(result);
-  }
-
-  return (
-    <main>
-      <h1>x402 Flight Scaffold</h1>
-      <textarea value={message} onChange={(event) => setMessage(event.target.value)} />
-      <div className="actions">
-        <button onClick={runSearch}>Search</button>
-      </div>
-      <pre>{JSON.stringify(output, null, 2)}</pre>
-    </main>
-  );
-}
-
+// NOTE: intentionally NOT wrapped in <StrictMode>. StrictMode double-invokes
+// effects in dev, which would run the transport's async generator twice and
+// double-append trace steps. The component is StrictMode-safe in principle
+// (the effect's `cancelled` guard handles re-runs), but the default dev demo
+// reads cleaner without the doubled stream.
 createRoot(document.getElementById('root')!).render(<App />);

@@ -9,6 +9,10 @@ const resolveSrc = (pkg: string) =>
   fileURLToPath(new URL(`./packages/${pkg}/src/index.ts`, import.meta.url));
 
 export default defineConfig({
+  // Components use the automatic JSX runtime (no `import React`). Force esbuild
+  // to emit the automatic runtime so `.tsx` render tests don't throw
+  // "React is not defined" via the classic fallback.
+  esbuild: { jsx: 'automatic' },
   resolve: {
     alias: {
       '@x402-flight-scaffold/shared': resolveSrc('shared'),
@@ -18,10 +22,11 @@ export default defineConfig({
       ),
       '@x402-flight-scaffold/server': fileURLToPath(
         new URL('./packages/server/src/app.ts', import.meta.url)
-      )
+      ),
+      '@x402-flight-scaffold/client': resolveSrc('client')
     }
   },
   test: {
-    include: ['tests/**/*.test.ts', 'packages/**/*.test.ts']
+    include: ['tests/**/*.test.{ts,tsx}', 'packages/**/*.test.{ts,tsx}']
   }
 });
