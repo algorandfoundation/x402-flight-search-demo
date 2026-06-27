@@ -15,9 +15,43 @@
 
 import { createServer, type IncomingMessage, type ServerResponse, type Server } from 'node:http';
 import { streamAgentToSSE } from './sse.js';
+import { createAgentTurnSession, type AgentTurnSession } from '../agent/index.js';
+import type { FlightTools } from '../tools/index.js';
 import type { AgentRuntimeConfig } from '../runtime/deps.js';
 
 export const STREAM_PATH = '/agent/stream';
+
+/** A live multi-turn conversation: persistent history/state + a persistent tools
+ *  instance (cumulative spend), keyed by client-supplied sessionId. */
+interface AgentSession {
+  turn: AgentTurnSession;
+  tools: FlightTools;
+  lastUsed: number;
+}
+
+const SESSION_TTL_MS = 30 * 60_000; // evict conversations idle > 30 min
+const MAX_SESSIONS = 100; // LRU cap (demo backstop; not a real concurrency target)
+
+/** Evict idle sessions (TTL) and enforce the LRU size cap. */
+function evictStaleSessions(sessions: Map<string, AgentSession>, now: number): void {
+  for (const [id, s] of sessions) {
+    if (now - s.lastUsed > SESSION_TTL_MS) {
+      sessions.delete(id);
+    }
+  }
+  while (sessions.size > MAX_SESSIONS) {
+    let oldestId: string | undefined;
+    let oldest = Infinity;
+    for (const [id, s] of sessions) {
+      if (s.lastUsed < oldest) {
+        oldest = s.lastUsed;
+        oldestId = id;
+      }
+    }
+    if (oldestId === undefined) break;
+    sessions.delete(oldestId);
+  }
+}
 
 function sendJson(res: ServerResponse, status: number, body: unknown): void {
   res.writeHead(status, { 'content-type': 'application/json' });
@@ -38,7 +72,8 @@ async function readBody(req: IncomingMessage): Promise<string> {
 async function handle(
   req: IncomingMessage,
   res: ServerResponse,
-  deps: AgentRuntimeConfig
+  deps: AgentRuntimeConfig,
+  sessions: Map<string, AgentSession>
 ): Promise<void> {
   const pathname = new URL(req.url ?? '/', 'http://localhost').pathname;
 
@@ -63,10 +98,15 @@ async function handle(
   }
 
   let message: string;
+  let sessionId: string | undefined;
   try {
     const raw = await readBody(req);
-    const parsed = JSON.parse(raw || '{}') as { message?: unknown };
+    const parsed = JSON.parse(raw || '{}') as { message?: unknown; sessionId?: unknown };
     message = typeof parsed.message === 'string' ? parsed.message : '';
+    sessionId =
+      typeof parsed.sessionId === 'string' && parsed.sessionId.trim() !== ''
+        ? parsed.sessionId.trim()
+        : undefined;
   } catch (err) {
     sendJson(res, 400, { error: `bad request: ${err instanceof Error ? err.message : String(err)}` });
     return;
@@ -99,30 +139,65 @@ async function handle(
     }
   };
 
-  // FRESH tools per request: spend resets to 0 for this turn.
-  const tools = deps.makeTools();
-  await streamAgentToSSE(
-    {
-      message,
-      model: deps.model,
-      tools,
-      budgetCapMicroUsdc: deps.budgetCapMicroUsdc,
-      searchPriceMicroUsdc: deps.searchPriceMicroUsdc,
-      enrichUnitPriceMicroUsdc: deps.enrichUnitPriceMicroUsdc,
-      currency: deps.currency
-    },
-    write
-  );
+  const baseCap = deps.budgetCapMicroUsdc;
+
+  if (sessionId) {
+    // MULTI-TURN: reuse the persistent session (history + cumulative-spend tools).
+    // Per-turn cap top-up: each turn gets `baseCap` of fresh headroom on top of
+    // whatever the session has already spent.
+    const now = Date.now();
+    evictStaleSessions(sessions, now);
+    let s = sessions.get(sessionId);
+    if (!s) {
+      s = { turn: createAgentTurnSession(), tools: deps.makeTools(), lastUsed: now };
+      sessions.set(sessionId, s);
+    }
+    s.lastUsed = now;
+    const turnCap = s.tools.getSpentMicroUsdc() + baseCap;
+    s.tools.setCapMicroUsdc(turnCap);
+    await streamAgentToSSE(
+      {
+        message,
+        model: deps.model,
+        tools: s.tools,
+        budgetCapMicroUsdc: baseCap, // per-turn budget (system prompt + predicate)
+        displayCapMicroUsdc: turnCap, // cumulative cap shown in payment.cap
+        spendCeilingMicroUsdc: baseCap,
+        searchPriceMicroUsdc: deps.searchPriceMicroUsdc,
+        enrichUnitPriceMicroUsdc: deps.enrichUnitPriceMicroUsdc,
+        currency: deps.currency,
+        session: s.turn
+      },
+      write
+    );
+  } else {
+    // SINGLE-SHOT (no sessionId): fresh tools, spend resets to 0 for this turn.
+    const tools = deps.makeTools();
+    await streamAgentToSSE(
+      {
+        message,
+        model: deps.model,
+        tools,
+        budgetCapMicroUsdc: baseCap,
+        searchPriceMicroUsdc: deps.searchPriceMicroUsdc,
+        enrichUnitPriceMicroUsdc: deps.enrichUnitPriceMicroUsdc,
+        currency: deps.currency
+      },
+      write
+    );
+  }
 
   if (!closed) {
     res.end();
   }
 }
 
-/** Build the agent SSE server (call `.listen(port)` to start it). */
+/** Build the agent SSE server (call `.listen(port)` to start it). Multi-turn
+ *  sessions live in a per-server Map (isolated; evicted by TTL/LRU). */
 export function createAgentServer(deps: AgentRuntimeConfig): Server {
+  const sessions = new Map<string, AgentSession>();
   return createServer((req, res) => {
-    void handle(req, res, deps).catch((err) => {
+    void handle(req, res, deps, sessions).catch((err) => {
       // Last-resort guard: a handler throw must not crash the process.
       if (!res.headersSent) {
         sendJson(res, 500, { error: err instanceof Error ? err.message : String(err) });

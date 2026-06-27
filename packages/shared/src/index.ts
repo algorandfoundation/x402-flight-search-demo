@@ -3,6 +3,11 @@ import { z } from 'zod';
 // Money helpers (micro-USD / 6-decimal USDC math).
 export * from './money.js';
 
+// Deterministic scoring / ranking (pure; used by the server AND the agent's
+// mid-conversation re-rank). Type-only import back to this file is erased, so
+// the re-export below is not a runtime cycle.
+export * from './score.js';
+
 /**
  * Shared zod schemas + inferred types for the x402 flight-search demo.
  *

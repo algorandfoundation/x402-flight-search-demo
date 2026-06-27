@@ -23,7 +23,7 @@ import { MockLanguageModelV3 } from 'ai/test';
 import type { AgentEvent, StructuredResponse } from '@x402-flight-scaffold/shared';
 import { AgentEventSchema, StructuredResponseSchema } from '@x402-flight-scaffold/shared';
 import type { FacilitatorClient } from '@x402/core/server';
-import { createFlightTools, runFlightAgent } from '@x402-flight-scaffold/agent';
+import { createFlightTools, runFlightAgent, createAgentTurnSession } from '@x402-flight-scaffold/agent';
 import {
   makeMockClientSigner,
   makeOfflineAlgorandClient,
@@ -409,5 +409,91 @@ describe('flight-agent adversarial / degradation (offline model-driven loop)', (
     const rec = response.recommendation;
     expect(response.flights.some((f) => f.id === rec.flightId)).toBe(true);
     expect(rec.flightId).not.toBe('none');
+  });
+});
+
+describe('flight-agent multi-turn session (accumulation + per-turn cap top-up)', () => {
+  it('accumulates enriched offers across turns and tops up the cap each turn', async () => {
+    running = await startServer();
+    const base = 30_000n; // search (10000) + one enrich (20000) = exactly one turn's worth
+    const tools = createFlightTools({
+      baseUrl: running.baseUrl,
+      signer: makeMockClientSigner(),
+      algorandClient: makeOfflineAlgorandClient(),
+      budgetCapMicroUsdc: base
+    });
+    const session = createAgentTurnSession();
+
+    // Turn 1: search + enrich ID_0. turnCap = 0 + base = 30000 (spends exactly to it).
+    tools.setCapMicroUsdc(0n + base);
+    const r1 = await runFlightAgent({
+      message: 'Find me a one-way DEN→BOS flight and confirm the first option.',
+      model: makeScriptedModel(searchThenEnrich([ID_0])),
+      tools,
+      budgetCapMicroUsdc: base,
+      displayCapMicroUsdc: base,
+      spendCeilingMicroUsdc: base,
+      session
+    });
+    expect(r1.payment.stoppedReason).toBe('completed');
+    expect(tools.getSpentMicroUsdc()).toBe(30_000n);
+    expect(r1.flights.filter((f) => f.enriched).length).toBe(1);
+    const turn1HistoryLen = session.history.length;
+    expect(turn1HistoryLen).toBeGreaterThan(0);
+
+    // Turn 2 (SAME session): enrich ID_1. Without top-up this would budget_reach
+    // (already at cap). Top up: turnCap = spent + base = 60000.
+    tools.setCapMicroUsdc(tools.getSpentMicroUsdc() + base);
+    const r2 = await runFlightAgent({
+      message: 'Also confirm the second option.',
+      model: makeScriptedModel([
+        toolCall('call-enrich-2', 'enrich_offers', { offerIds: [ID_1] }),
+        finalText('Done.')
+      ]),
+      tools,
+      budgetCapMicroUsdc: base,
+      displayCapMicroUsdc: tools.getSpentMicroUsdc() + base,
+      spendCeilingMicroUsdc: base,
+      session
+    });
+
+    expect(r2.payment.stoppedReason).toBe('completed');
+    // Cumulative spend across both turns: 30000 + 20000 = 50000.
+    expect(tools.getSpentMicroUsdc()).toBe(50_000n);
+    expect(r2.payment.spent).toBe('$0.05');
+    // BOTH offers now show enriched (enrichedById accumulated across turns).
+    expect(r2.flights.filter((f) => f.enriched).length).toBe(2);
+    // Cumulative payment ledger: search + 2 enrich calls.
+    expect(r2.payment.calls.length).toBe(3);
+    // History threaded forward (turn 2 sees turn 1).
+    expect(session.history.length).toBeGreaterThan(turn1HistoryLen);
+    expect(r2.flights.some((f) => f.id === r2.recommendation.flightId)).toBe(true);
+  });
+
+  it('per-turn cap is enforced: a second enrich in the SAME turn beyond base is refused', async () => {
+    running = await startServer();
+    const base = 30_000n;
+    const tools = createFlightTools({
+      baseUrl: running.baseUrl,
+      signer: makeMockClientSigner(),
+      algorandClient: makeOfflineAlgorandClient(),
+      budgetCapMicroUsdc: base
+    });
+    const session = createAgentTurnSession();
+    tools.setCapMicroUsdc(0n + base); // turnCap = 30000
+
+    // search (10000) + enrich/2 (40000) would be 50000 > 30000 turnCap → the
+    // enrich is refused (budget_reached), proving per-turn headroom = base.
+    const r = await runFlightAgent({
+      message: 'Find DEN→BOS and confirm both nonstops.',
+      model: makeScriptedModel(searchThenEnrich([ID_0, ID_1])),
+      tools,
+      budgetCapMicroUsdc: base,
+      displayCapMicroUsdc: base,
+      spendCeilingMicroUsdc: base,
+      session
+    });
+    expect(r.payment.stoppedReason).toBe('budget_reached');
+    expect(tools.getSpentMicroUsdc()).toBe(10_000n); // only the search settled
   });
 });

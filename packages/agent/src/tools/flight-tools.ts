@@ -93,6 +93,8 @@ export interface FlightTools {
    *  forwarded so the server ranks the enriched set by the user's priorities. */
   enrichOffers(offerIds: string[], constraints?: SearchConstraints): Promise<ToolResult>;
   getSpentMicroUsdc(): bigint;
+  /** Raise/lower the hard cap (multi-turn per-turn top-up). Spend is unaffected. */
+  setCapMicroUsdc(cap: bigint): void;
 }
 
 /**
@@ -122,6 +124,10 @@ export function createFlightTools(opts: FlightToolsOptions): FlightTools {
   } = opts;
 
   let spent = 0n;
+  // MUTABLE cap (see setCapMicroUsdc). Multi-turn sessions raise it each turn to
+  // `cumulativeSpent + baseCap` so every turn gets the same fresh headroom; the
+  // single-shot path never touches it, so it stays at the initial value.
+  let cap = budgetCapMicroUsdc;
   // Per-call flag, reset at the top of each tool call. Set true immediately
   // before the cap gate aborts so the catch can tell budget_reached apart from
   // any other creation-phase throw (signer error, empty policy, etc.).
@@ -137,11 +143,11 @@ export function createFlightTools(opts: FlightToolsOptions): FlightTools {
   // HARD cap gate. selectedRequirements.amount is an atomic-unit STRING.
   client.onBeforePaymentCreation(async (ctx) => {
     const price = BigInt(ctx.selectedRequirements.amount);
-    if (spent + price > budgetCapMicroUsdc) {
+    if (spent + price > cap) {
       abortedForBudget = true;
       const reason =
         `budget cap reached: spending ${price.toString()} would exceed cap ` +
-        `${budgetCapMicroUsdc.toString()} (already spent ${spent.toString()})`;
+        `${cap.toString()} (already spent ${spent.toString()})`;
       return { abort: true, reason };
     }
     return;
@@ -244,6 +250,10 @@ export function createFlightTools(opts: FlightToolsOptions): FlightTools {
 
     getSpentMicroUsdc(): bigint {
       return spent;
+    },
+
+    setCapMicroUsdc(next: bigint): void {
+      cap = next;
     }
   };
 }

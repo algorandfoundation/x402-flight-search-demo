@@ -39,16 +39,29 @@ export const EnrichInputSchema = z.object({
  * State the wrappers and the composer share for one `runFlightAgent` invocation.
  * Built fresh per run so there is no cross-request bleed.
  */
+/**
+ * Per-session state the wrappers maintain — three structures with three distinct
+ * lifecycles (so multi-turn "enrich more", "change a constraint", and "change
+ * cities" all compose cleanly):
+ *   - candidateIds:      ACCUMULATES, never cleared — the enrichable universe (guard).
+ *   - currentCandidates: REPLACED on each search — the display focus.
+ *   - enrichedById:      ACCUMULATES, never cleared — price/carbon memory.
+ *   - searchConstraints: the LATEST search constraints.
+ * Built fresh per single-shot run; reused across turns in a multi-turn session.
+ */
 export interface ToolWrapperState {
-  /** Every candidate offer id returned by search_flights so far. */
   candidateIds: Set<string>;
-  /** The most recent search constraints, forwarded to enrich so the server
-   *  ranks the enriched set by the user's priorities (carbon-first, etc.). */
+  currentCandidates: Flight[];
+  enrichedById: Map<string, Flight>;
   searchConstraints?: SearchConstraints;
 }
 
 export function createToolWrapperState(): ToolWrapperState {
-  return { candidateIds: new Set<string>() };
+  return {
+    candidateIds: new Set<string>(),
+    currentCandidates: [],
+    enrichedById: new Map<string, Flight>()
+  };
 }
 
 /** Extract a flights array from an `ok` ToolResult's `data`, defensively. */
@@ -76,11 +89,14 @@ export function createToolWrappers(tools: FlightTools, state: ToolWrapperState) 
     inputSchema: SearchConstraintsSchema,
     execute: async (constraints): Promise<ToolResult> => {
       const result = await tools.searchFlights(constraints);
-      // Remember the constraints so enrich can forward them for priority-aware
-      // ranking (e.g. carbon-first), and record candidate ids for the guard.
+      // Remember the constraints so enrich forwards them and compose ranks by
+      // them. On success: REPLACE the display candidates with this search's set,
+      // and UNION their ids into the never-cleared guard set.
       state.searchConstraints = constraints;
       if (result.status === 'ok') {
-        for (const f of flightsFromData(result.data)) {
+        const flights = flightsFromData(result.data);
+        state.currentCandidates = flights;
+        for (const f of flights) {
           if (typeof f.id === 'string') {
             state.candidateIds.add(f.id);
           }
@@ -105,7 +121,17 @@ export function createToolWrappers(tools: FlightTools, state: ToolWrapperState) 
           reason: `offerIds not in search results: ${unknown.join(', ')}`
         };
       }
-      return tools.enrichOffers(offerIds, state.searchConstraints);
+      const result = await tools.enrichOffers(offerIds, state.searchConstraints);
+      // On success: layer the enriched flights into the accumulating memory by id
+      // (never cleared — a prior-route enriched flight stays remembered).
+      if (result.status === 'ok') {
+        for (const f of flightsFromData(result.data)) {
+          if (typeof f.id === 'string') {
+            state.enrichedById.set(f.id, f);
+          }
+        }
+      }
+      return result;
     }
   });
 

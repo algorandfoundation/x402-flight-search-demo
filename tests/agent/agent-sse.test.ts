@@ -298,6 +298,48 @@ describe('createAgentServer (real node:http socket, offline)', () => {
     expect(body.model).toBe('mock-grok');
   });
 
+  it('multi-turn: same sessionId accumulates enriched offers + cumulative spend', async () => {
+    running = await startServer();
+    // One scripted model serves BOTH turns in sequence (shared counter):
+    //   turn1: search → enrich(ID_0) → final ; turn2: enrich(ID_1) → final
+    const model = makeScriptedModel([
+      toolCall('s', 'search_flights', SEARCH_CONSTRAINTS),
+      toolCall('e1', 'enrich_offers', { offerIds: [ID_0] }),
+      finalText('done turn 1'),
+      toolCall('e2', 'enrich_offers', { offerIds: [ID_1] }),
+      finalText('done turn 2')
+    ]);
+    const base = await startAgentServer(makeDeps(running.baseUrl, model));
+    const sessionId = 'conv-multi-1';
+
+    const post = async (message: string): Promise<AgentEvent> => {
+      const res = await fetch(`${base}/agent/stream`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ message, sessionId })
+      });
+      expect(res.status).toBe(200);
+      const events = createAgentEventSSEParser().push(await res.text());
+      return events[events.length - 1];
+    };
+
+    const done1 = await post('Find DEN→BOS and confirm the first option.');
+    expect(done1.type).toBe('done');
+    if (done1.type === 'done') {
+      expect(done1.response.flights.filter((f) => f.enriched).length).toBe(1);
+    }
+
+    const done2 = await post('Also confirm the second option.');
+    expect(done2.type).toBe('done');
+    if (done2.type === 'done') {
+      // Context retained: turn 2 enriches a different offer; BOTH now show enriched.
+      expect(done2.response.flights.filter((f) => f.enriched).length).toBe(2);
+      // Cumulative session spend: search $0.01 + enrich $0.02 + enrich $0.02.
+      expect(done2.response.payment.spent).toBe('$0.05');
+      expect(done2.response.payment.calls.length).toBe(3);
+    }
+  });
+
   it('rejects an empty message with 400 and an unknown route with 404', async () => {
     running = await startServer();
     const base = await startAgentServer(

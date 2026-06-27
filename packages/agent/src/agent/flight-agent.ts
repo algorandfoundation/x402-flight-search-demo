@@ -17,7 +17,7 @@
  *   OR cumulative settled spend >= spendCeilingMicroUsdc.
  */
 
-import { generateText, stepCountIs, type LanguageModel } from 'ai';
+import { generateText, stepCountIs, type LanguageModel, type ModelMessage } from 'ai';
 import type {
   AgentEvent,
   AgentToolResultEvent,
@@ -28,10 +28,31 @@ import { buildSystemPrompt } from './system-prompt.js';
 import {
   createToolWrappers,
   createToolWrapperState,
+  type ToolWrapperState,
   SEARCH_TOOL,
   ENRICH_TOOL
 } from './tool-wrappers.js';
 import { composeStructuredResponse, type RecordedToolCall } from './compose.js';
+
+/**
+ * Persistent per-conversation state for MULTI-TURN. The HTTP layer holds one of
+ * these per sessionId and passes it on every turn; `runFlightAgent` reuses the
+ * accumulated tool-state, threads the conversation history, and accumulates the
+ * paid-call ledger. Mutated in place across turns.
+ */
+export interface AgentTurnSession {
+  /** Accumulating tool-state (candidate guard, current candidates, enriched memory). */
+  state: ToolWrapperState;
+  /** Conversation history fed back to the model so it remembers prior turns. */
+  history: ModelMessage[];
+  /** Cumulative paid-call ledger (drives the cumulative allowance meter). */
+  ledgerCalls: RecordedToolCall[];
+}
+
+/** Create an empty multi-turn session. */
+export function createAgentTurnSession(): AgentTurnSession {
+  return { state: createToolWrapperState(), history: [], ledgerCalls: [] };
+}
 
 /** Default per-call prices used for prompt guidance + payment.calls fallbacks. */
 const DEFAULT_SEARCH_PRICE_MICRO_USDC = 10_000n; // $0.01
@@ -57,6 +78,13 @@ export interface RunFlightAgentOptions {
   enrichUnitPriceMicroUsdc?: bigint;
   /** SSE-style event sink. Receives a `step` per model step, then `done`/`error`. */
   onEvent?: (e: AgentEvent) => void;
+  /** MULTI-TURN: persistent session. When provided, prior history is replayed,
+   *  the accumulated tool-state is reused, and history/ledger are updated in
+   *  place. Omit for single-shot (legacy behavior, unchanged). */
+  session?: AgentTurnSession;
+  /** Cap shown in payment.cap (the cumulative turn cap for multi-turn). Defaults
+   *  to budgetCapMicroUsdc. The HARD gate is on the tools (setCapMicroUsdc). */
+  displayCapMicroUsdc?: bigint;
 }
 
 /**
@@ -111,20 +139,22 @@ export async function runFlightAgent(
     budgetCapMicroUsdc,
     currency = 'USDC',
     maxSteps = 6,
-    onEvent
+    onEvent,
+    session
   } = opts;
+  const displayCapMicroUsdc = opts.displayCapMicroUsdc ?? budgetCapMicroUsdc;
   const spendCeilingMicroUsdc = opts.spendCeilingMicroUsdc ?? budgetCapMicroUsdc;
   const searchPriceMicroUsdc =
     opts.searchPriceMicroUsdc ?? DEFAULT_SEARCH_PRICE_MICRO_USDC;
   const enrichUnitPriceMicroUsdc =
     opts.enrichUnitPriceMicroUsdc ?? DEFAULT_ENRICH_UNIT_PRICE_MICRO_USDC;
 
-  // Per-run shared state (candidate id Set for the enrich guard).
-  const state = createToolWrapperState();
+  // Shared tool-state: reuse the session's (multi-turn) or a fresh one (single-shot).
+  const state = session?.state ?? createToolWrapperState();
   const wrappers = createToolWrappers(tools, state);
 
-  // Every tool call observed across all steps (input + verbatim ToolResult),
-  // used to compose the response after the loop.
+  // THIS turn's tool calls (input + verbatim ToolResult). Single-shot uses these
+  // directly; multi-turn also appends them to the session's cumulative ledger.
   const recordedCalls: RecordedToolCall[] = [];
 
   const system = buildSystemPrompt({
@@ -154,14 +184,18 @@ export async function runFlightAgent(
   };
 
   try {
-    await generateText({
+    const result = await generateText({
       model,
       tools: {
         [SEARCH_TOOL]: wrappers.search_flights,
         [ENRICH_TOOL]: wrappers.enrich_offers
       },
       system,
-      prompt: message,
+      // Multi-turn replays prior history so the model remembers the conversation;
+      // single-shot uses a bare prompt.
+      ...(session
+        ? { messages: [...session.history, { role: 'user' as const, content: message }] }
+        : { prompt: message }),
       // ⚠ default stopWhen is stepCountIs(1) — MUST override.
       stopWhen: [stepCountIs(maxSteps), spendOrBudgetStop],
       onStepFinish: (rawStep) => {
@@ -205,13 +239,33 @@ export async function runFlightAgent(
       }
     });
 
+    // Multi-turn: thread history forward + accumulate the paid-call ledger.
+    if (session) {
+      session.history = [
+        ...session.history,
+        { role: 'user', content: message },
+        ...result.response.messages
+      ];
+      session.ledgerCalls.push(...recordedCalls);
+    }
+
     const response = composeStructuredResponse({
       calls: recordedCalls,
       spentMicroUsdc: tools.getSpentMicroUsdc(),
-      budgetCapMicroUsdc,
+      budgetCapMicroUsdc: displayCapMicroUsdc,
       currency,
       searchPriceMicroUsdc,
-      enrichUnitPriceMicroUsdc
+      enrichUnitPriceMicroUsdc,
+      ...(session
+        ? {
+            session: {
+              currentCandidates: state.currentCandidates,
+              enrichedById: state.enrichedById,
+              searchConstraints: state.searchConstraints,
+              ledgerCalls: session.ledgerCalls
+            }
+          }
+        : {})
     });
 
     onEvent?.({ type: 'done', response });

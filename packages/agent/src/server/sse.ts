@@ -14,19 +14,26 @@
 
 import { encodeAgentEventSSE, type AgentEvent } from '@x402-flight-scaffold/shared';
 import type { LanguageModel } from 'ai';
-import { runFlightAgent } from '../agent/index.js';
+import { runFlightAgent, type AgentTurnSession } from '../agent/index.js';
 import type { FlightTools } from '../tools/index.js';
 
 export interface StreamAgentParams {
   message: string;
   model: LanguageModel;
-  /** A FRESH FlightTools (spend=0) — the caller mints one per request. */
+  /** Single-shot: a FRESH FlightTools (spend=0). Multi-turn: the session's
+   *  persistent tools (cumulative spend), with its cap already set to turnCap. */
   tools: FlightTools;
   budgetCapMicroUsdc: bigint;
   searchPriceMicroUsdc?: bigint;
   enrichUnitPriceMicroUsdc?: bigint;
   currency?: string;
   maxSteps?: number;
+  /** MULTI-TURN: persistent session (history/state/ledger), forwarded verbatim. */
+  session?: AgentTurnSession;
+  /** Cumulative cap shown in payment.cap (multi-turn turnCap). */
+  displayCapMicroUsdc?: bigint;
+  /** Per-turn defense-in-depth spend ceiling. */
+  spendCeilingMicroUsdc?: bigint;
 }
 
 /**
@@ -55,6 +62,9 @@ export async function streamAgentToSSE(
       enrichUnitPriceMicroUsdc: params.enrichUnitPriceMicroUsdc,
       currency: params.currency,
       maxSteps: params.maxSteps,
+      session: params.session,
+      displayCapMicroUsdc: params.displayCapMicroUsdc,
+      spendCeilingMicroUsdc: params.spendCeilingMicroUsdc,
       onEvent: emit
     });
   } catch (err) {

@@ -24,6 +24,8 @@
 import {
   StructuredResponseSchema,
   formatUsd,
+  scoreFlights,
+  pickRecommendation,
   type StructuredResponse,
   type SearchConstraints,
   type Flight,
@@ -33,6 +35,24 @@ import {
 } from '@x402-flight-scaffold/shared';
 import type { ToolResult } from '../tools/flight-tools.js';
 import { SEARCH_TOOL, ENRICH_TOOL } from './tool-wrappers.js';
+
+/**
+ * Session-accumulated view used by the MULTI-TURN compose path (the three
+ * structures the wrappers maintain across turns). When present, flights /
+ * constraints / recommendation are derived from this cumulative state instead of
+ * the single turn's `calls`. Single-shot omits it and the legacy calls-based
+ * path runs unchanged.
+ */
+export interface ComposeSessionView {
+  /** Candidates from the most recent search — the display focus. */
+  currentCandidates: Flight[];
+  /** Enriched-flight memory accumulated across the whole session (by id). */
+  enrichedById: Map<string, Flight>;
+  /** The latest search constraints (drives ranking + the re-rank-for-free path). */
+  searchConstraints?: SearchConstraints;
+  /** Cumulative paid-call ledger across the session (for payment.calls). */
+  ledgerCalls: RecordedToolCall[];
+}
 
 /**
  * A single tool invocation observed during the loop: the tool name, its parsed
@@ -56,6 +76,10 @@ export interface ComposeParams {
   /** Per-offer enrich price (atomic micro-USDC), for the calls[].price field. */
   searchPriceMicroUsdc: bigint;
   enrichUnitPriceMicroUsdc: bigint;
+  /** MULTI-TURN: cumulative session state. When present, the display set,
+   *  constraints, recommendation, and payment ledger come from here; `calls`
+   *  still drives the per-turn stoppedReason. */
+  session?: ComposeSessionView;
 }
 
 function flightsFromData(data: unknown): Flight[] {
@@ -261,73 +285,91 @@ export function composeStructuredResponse(params: ComposeParams): StructuredResp
     spentMicroUsdc,
     budgetCapMicroUsdc,
     currency,
-    enrichUnitPriceMicroUsdc
+    enrichUnitPriceMicroUsdc,
+    session
   } = params;
 
-  const searchOk = calls.find((c) => c.tool === SEARCH_TOOL && c.result.status === 'ok');
-  const enrichOks = calls.filter(
-    (c) => c.tool === ENRICH_TOOL && c.result.status === 'ok'
-  );
-
-  // Constraints: prefer the echoed constraints from the search result, fall back
-  // to the search tool-call input.
-  const searchCall = calls.find((c) => c.tool === SEARCH_TOOL);
-  const constraints: SearchConstraints | undefined =
-    (searchOk && searchOk.result.status === 'ok'
-      ? constraintsFromData(searchOk.result.data)
-      : undefined) ??
-    (searchCall && isSearchConstraints(searchCall.input)
-      ? (searchCall.input as SearchConstraints)
-      : undefined);
-
-  // Candidate flights from the (first) successful search.
-  const candidates =
-    searchOk && searchOk.result.status === 'ok'
-      ? flightsFromData(searchOk.result.data)
-      : [];
-
-  // Enriched flights: union across successful enrich calls (later wins by id).
-  const enrichedById = new Map<string, Flight>();
-  let lastEnrichRecommendation: Recommendation | undefined;
-  for (const c of enrichOks) {
-    if (c.result.status !== 'ok') {
-      continue;
-    }
-    for (const f of flightsFromData(c.result.data)) {
-      enrichedById.set(f.id, f);
-    }
-    const rec = recommendationFromData(c.result.data);
-    if (rec) {
-      lastEnrichRecommendation = rec;
-    }
-  }
-  const enriched = [...enrichedById.values()];
-  const flights = mergeFlights(candidates, enriched);
-
-  // Recommendation: prefer the server's pick from the last successful enrich;
-  // otherwise a scored fallback over the available flights. Ensure flightId ∈ flights.
+  let constraints: SearchConstraints | undefined;
+  let flights: Flight[];
+  let enrichedCount: number;
   let recommendation: Recommendation;
-  if (lastEnrichRecommendation && flights.some((f) => f.id === lastEnrichRecommendation!.flightId)) {
-    recommendation = lastEnrichRecommendation;
+
+  if (session) {
+    // MULTI-TURN: derive the display set from cumulative session state. Display =
+    // the current search's candidates overlaid with enriched memory by id (only
+    // ids in the current candidates show enriched data; prior-route enriched
+    // flights stay remembered but off-screen). Re-rank the enriched subset by the
+    // LATEST constraints — this is the "change a constraint → new recommendation
+    // for free" path (the data is already bought; no re-pay).
+    constraints = session.searchConstraints;
+    const enrichedScored = constraints
+      ? scoreFlights([...session.enrichedById.values()], constraints)
+      : [...session.enrichedById.values()];
+    const enrichedScoredById = new Map(enrichedScored.map((f) => [f.id, f]));
+    flights = session.currentCandidates.map((c) => enrichedScoredById.get(c.id) ?? c);
+    const displayedEnriched = flights.filter((f) => f.enriched);
+    enrichedCount = displayedEnriched.length;
+    recommendation =
+      displayedEnriched.length > 0 && constraints
+        ? pickRecommendation(displayedEnriched, constraints)
+        : fallbackRecommendation(flights);
   } else {
-    recommendation = fallbackRecommendation(flights);
+    // SINGLE-SHOT (legacy): derive everything from this run's calls.
+    const searchOk = calls.find((c) => c.tool === SEARCH_TOOL && c.result.status === 'ok');
+    const enrichOks = calls.filter((c) => c.tool === ENRICH_TOOL && c.result.status === 'ok');
+
+    const searchCall = calls.find((c) => c.tool === SEARCH_TOOL);
+    constraints =
+      (searchOk && searchOk.result.status === 'ok'
+        ? constraintsFromData(searchOk.result.data)
+        : undefined) ??
+      (searchCall && isSearchConstraints(searchCall.input)
+        ? (searchCall.input as SearchConstraints)
+        : undefined);
+
+    const candidates =
+      searchOk && searchOk.result.status === 'ok' ? flightsFromData(searchOk.result.data) : [];
+
+    const enrichedById = new Map<string, Flight>();
+    let lastEnrichRecommendation: Recommendation | undefined;
+    for (const c of enrichOks) {
+      if (c.result.status !== 'ok') continue;
+      for (const f of flightsFromData(c.result.data)) {
+        enrichedById.set(f.id, f);
+      }
+      const rec = recommendationFromData(c.result.data);
+      if (rec) lastEnrichRecommendation = rec;
+    }
+    const enriched = [...enrichedById.values()];
+    flights = mergeFlights(candidates, enriched);
+    enrichedCount = enriched.length;
+
+    if (lastEnrichRecommendation && flights.some((f) => f.id === lastEnrichRecommendation!.flightId)) {
+      recommendation = lastEnrichRecommendation;
+    } else {
+      recommendation = fallbackRecommendation(flights);
+    }
   }
+
   const recAirline = flights.find((f) => f.id === recommendation.flightId)?.airline;
 
+  // stoppedReason always reflects THIS turn's calls; the payment ledger is the
+  // cumulative session ledger when multi-turn, else this turn's calls.
   const { stoppedReason, reasonText } = deriveStoppedReason(calls);
+  const ledgerCalls = session?.ledgerCalls ?? calls;
 
   const payment = {
     currency,
     cap: formatUsd(budgetCapMicroUsdc),
     spent: formatUsd(spentMicroUsdc),
-    calls: buildPaymentCalls(calls, enrichUnitPriceMicroUsdc),
+    calls: buildPaymentCalls(ledgerCalls, enrichUnitPriceMicroUsdc),
     stoppedReason
   };
 
   const summary = buildSummary({
     constraints,
     flightCount: flights.length,
-    enrichedCount: enriched.length,
+    enrichedCount,
     cap: budgetCapMicroUsdc,
     recommendation,
     recAirline,
