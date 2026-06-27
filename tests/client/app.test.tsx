@@ -406,3 +406,38 @@ describe('accessibility', () => {
     expect(HERO_PROMPT.length).toBeGreaterThan(0);
   });
 });
+
+// ---------------------------------------------------------------------------
+// 8. Agent reasoning narration in the trace.
+// ---------------------------------------------------------------------------
+
+describe('agent reasoning trace', () => {
+  const STREAM: AgentEvent[] = [
+    {
+      type: 'step',
+      stepNumber: 1,
+      toolCalls: ['search_flights'],
+      toolResults: [{ tool: 'search_flights', status: 'ok', paidMicroUsdc: '10000' }],
+      text: 'Searching DEN to BOS first to get candidates to compare.'
+    },
+    {
+      type: 'step',
+      stepNumber: 2,
+      toolCalls: ['enrich_offers'],
+      toolResults: [{ tool: 'enrich_offers', status: 'ok', paidMicroUsdc: '40000', count: 2 }],
+      text: 'Enriching the two nonstops since low carbon matters most.'
+    }
+  ];
+
+  it('renders the model per-step reasoning text alongside the tool/cost lines', async () => {
+    const user = userEvent.setup();
+    render(<App transport={replayTransport(STREAM)} />);
+    await submit(user, 'find flights');
+
+    // Both reasoning narrations are shown.
+    expect(await screen.findByText(/Searching DEN to BOS first/i)).toBeDefined();
+    expect(screen.getByText(/Enriching the two nonstops/i)).toBeDefined();
+    // The tool + cost lines still render too.
+    expect(screen.getAllByText(/search_flights/i).length).toBeGreaterThan(0);
+  });
+});

@@ -60,7 +60,11 @@ export type SearchToolInput = z.infer<typeof SearchToolInputSchema>;
  */
 export const EnrichToolInputSchema = z.object({
   searchIntentId: z.string(),
-  offerIds: z.array(z.string()).min(1).max(4)
+  offerIds: z.array(z.string()).min(1).max(4),
+  // The user's search constraints, forwarded so the server ranks the enriched
+  // set by the user's priorities (e.g. carbon-first) instead of the price-first
+  // default. Optional for back-compat; absent → server falls back to neutral.
+  constraints: SearchConstraintsSchema.optional()
 });
 export type EnrichToolInput = z.infer<typeof EnrichToolInputSchema>;
 
@@ -194,7 +198,10 @@ export const AgentEventSchema = z.discriminatedUnion('type', [
     stepNumber: z.number().int().nonnegative(),
     toolCalls: z.array(z.string()),
     toolResults: z.array(AgentToolResultEventSchema),
-    totalTokens: z.number().int().nonnegative().optional()
+    totalTokens: z.number().int().nonnegative().optional(),
+    /** The model's per-step reasoning narration (what it's about to do / found),
+     *  surfaced in the UI trace. Absent when the model emitted no text. */
+    text: z.string().optional()
   }),
   z.object({
     type: z.literal('done'),

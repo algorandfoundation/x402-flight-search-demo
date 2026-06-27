@@ -60,7 +60,7 @@ export function makeEnrichHandler(n: number) {
       return;
     }
 
-    const { searchIntentId, offerIds } = parsed.data;
+    const { searchIntentId, offerIds, constraints: bodyConstraints } = parsed.data;
 
     if (offerIds.length !== n) {
       res.status(400).json({
@@ -70,10 +70,10 @@ export function makeEnrichHandler(n: number) {
     }
 
     const enriched = enrichOffers(offerIds, { seed });
-    // We do not have the original constraints on the enrich call; use a neutral
-    // constraint set so scoreFlights/pickRecommendation fall back to their
-    // default priority ordering. Only the priorities field influences scoring.
-    const constraints = neutralConstraints(enriched);
+    // Rank the enriched set by the USER's priorities when the client forwards
+    // them (e.g. carbon-first). Only `priorities` influences scoring; falling
+    // back to neutral (price-first default) when absent keeps back-compat.
+    const constraints = bodyConstraints ?? neutralConstraints(enriched);
 
     const flights = scoreFlights(enriched, constraints);
     const recommendation = pickRecommendation(flights, constraints);

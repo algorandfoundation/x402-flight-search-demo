@@ -17,13 +17,18 @@ export function AgentTrace({ steps }: AgentTraceProps) {
     <div className="trace">
       {steps.map((step) => (
         <div className="step" key={step.stepNumber}>
-          {step.results.map((r, i) => (
-            <span key={`${step.stepNumber}-${i}`}>
-              {i > 0 ? ', ' : null}
-              <span className="tool">{toolLabel(r.tool, r.count)}</span>
-            </span>
-          ))}
-          {step.paidLabel ? <span className="cost">paid {step.paidLabel}</span> : null}
+          {step.reasoning ? <div className="reason">{step.reasoning}</div> : null}
+          {step.results.length > 0 ? (
+            <div className="actions">
+              {step.results.map((r, i) => (
+                <span key={`${step.stepNumber}-${i}`}>
+                  {i > 0 ? ', ' : null}
+                  <span className="tool">{toolLabel(r.tool, r.count)}</span>
+                </span>
+              ))}
+              {step.paidLabel ? <span className="cost">paid {step.paidLabel}</span> : null}
+            </div>
+          ) : null}
         </div>
       ))}
     </div>

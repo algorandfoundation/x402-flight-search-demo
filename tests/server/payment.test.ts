@@ -11,6 +11,8 @@ import {
   NETWORK,
   X402_VERSION
 } from './x402-helpers.js';
+import { usdToMicro } from '@x402-flight-scaffold/shared';
+import type { Flight } from '@x402-flight-scaffold/shared';
 
 /**
  * Adversarial suite for the x402 PAYMENT LAYER of the flight-search resource
@@ -165,6 +167,54 @@ describe('x402 gating: valid payment -> 200 unlocks the handler', () => {
     expect(Array.isArray(res.body.flights)).toBe(true);
     expect(res.body.flights.length).toBe(2);
     expect(res.body.recommendation).toBeDefined();
+  });
+
+  it('enrich ranks by the FORWARDED priorities (carbon-first vs price-first pick the right flight)', async () => {
+    // Paid search for real candidate ids.
+    const search = await request(app)
+      .post('/api/search')
+      .set('PAYMENT-SIGNATURE', await buildPaymentHeader({ route: '/api/search', unique: 'prio-search' }))
+      .send(VALID_SEARCH_BODY);
+    expect(search.status).toBe(200);
+    const offerIds = (search.body.flights as Flight[]).slice(0, 4).map((f) => f.id);
+    expect(offerIds.length).toBe(4);
+
+    // Expected winner under a single priority: the min on that metric, with the
+    // SAME tiebreak pickRecommendation uses (all enriched → lexicographically
+    // smallest id).
+    const expectWinner = (flights: Flight[], metric: (f: Flight) => number): string => {
+      const best = Math.min(...flights.map(metric));
+      return flights
+        .filter((f) => metric(f) === best)
+        .map((f) => f.id)
+        .sort()[0];
+    };
+
+    const enrichWith = async (
+      priorities: string[],
+      unique: string
+    ): Promise<{ flights: Flight[]; recommendation: { flightId: string } }> => {
+      const res = await request(app)
+        .post('/api/enrich/4')
+        .set('PAYMENT-SIGNATURE', await buildPaymentHeader({ route: '/api/enrich/4', unique }))
+        .send({
+          searchIntentId: 'intent_test',
+          offerIds,
+          constraints: { ...VALID_SEARCH_BODY.constraints, priorities }
+        });
+      expect(res.status).toBe(200);
+      return res.body as { flights: Flight[]; recommendation: { flightId: string } };
+    };
+
+    const carbon = await enrichWith(['carbon'], 'prio-carbon');
+    expect(carbon.recommendation.flightId).toBe(
+      expectWinner(carbon.flights, (f) => f.carbon!.kgCo2e)
+    );
+
+    const price = await enrichWith(['price'], 'prio-price');
+    expect(price.recommendation.flightId).toBe(
+      expectWinner(price.flights, (f) => Number(usdToMicro(f.price!.amount)))
+    );
   });
 });
 

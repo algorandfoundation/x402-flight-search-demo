@@ -12,6 +12,8 @@ export interface TraceStep {
   /** Pre-formatted "$0.01" for display (omitted when nothing was paid). */
   paidLabel?: string;
   results: { tool: string; status: string; count?: number }[];
+  /** The model's reasoning narration for this step (omitted when none). */
+  reasoning?: string;
 }
 
 export interface AgentState {
@@ -86,7 +88,8 @@ export function agentReducer(state: AgentState, action: AgentAction): AgentState
           tool: r.tool,
           status: r.status,
           count: r.count
-        }))
+        })),
+        reasoning: event.text
       };
       return {
         ...state,

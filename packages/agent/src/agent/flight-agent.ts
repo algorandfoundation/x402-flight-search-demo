@@ -74,6 +74,7 @@ interface StepToolCallLike {
 }
 interface StepLike {
   stepNumber?: number;
+  text?: string;
   toolCalls?: StepToolCallLike[];
   toolResults?: StepToolResultLike[];
   usage?: { totalTokens?: number };
@@ -191,13 +192,15 @@ export async function runFlightAgent(
         }
 
         const toolCalls = (step.toolCalls ?? []).map((c) => c.toolName);
+        const reasoning = step.text?.trim();
 
         onEvent?.({
           type: 'step',
           stepNumber: step.stepNumber ?? recordedCalls.length,
           toolCalls,
           toolResults: eventResults,
-          totalTokens: step.usage?.totalTokens
+          totalTokens: step.usage?.totalTokens,
+          ...(reasoning ? { text: reasoning } : {})
         });
       }
     });

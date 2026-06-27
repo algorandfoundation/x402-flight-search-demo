@@ -89,7 +89,9 @@ export type ToolResult =
 
 export interface FlightTools {
   searchFlights(constraints: SearchConstraints): Promise<ToolResult>;
-  enrichOffers(offerIds: string[]): Promise<ToolResult>;
+  /** Enrich 1..4 offers. `constraints` (the user's search constraints) is
+   *  forwarded so the server ranks the enriched set by the user's priorities. */
+  enrichOffers(offerIds: string[], constraints?: SearchConstraints): Promise<ToolResult>;
   getSpentMicroUsdc(): bigint;
 }
 
@@ -220,7 +222,10 @@ export function createFlightTools(opts: FlightToolsOptions): FlightTools {
       return paidPost(`${baseUrl}/api/search`, { searchIntentId, constraints });
     },
 
-    async enrichOffers(offerIds: string[]): Promise<ToolResult> {
+    async enrichOffers(
+      offerIds: string[],
+      constraints?: SearchConstraints
+    ): Promise<ToolResult> {
       // Hard cap: 1..4 offers per call. Reject out-of-range BEFORE any request.
       if (offerIds.length < 1 || offerIds.length > 4) {
         return {
@@ -229,9 +234,11 @@ export function createFlightTools(opts: FlightToolsOptions): FlightTools {
         };
       }
       const searchIntentId = `intent_${Date.now()}_${Math.floor(Math.random() * 1e6)}`;
+      // Forward the user's constraints so the server ranks by their priorities.
       return paidPost(`${baseUrl}/api/enrich/${offerIds.length}`, {
         searchIntentId,
-        offerIds
+        offerIds,
+        ...(constraints ? { constraints } : {})
       });
     },
 

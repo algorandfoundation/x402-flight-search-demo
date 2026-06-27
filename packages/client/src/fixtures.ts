@@ -135,14 +135,16 @@ export const DEN_BOS_FIXTURE: AgentEvent[] = [
     stepNumber: 1,
     toolCalls: ['search_flights'],
     toolResults: [{ tool: 'search_flights', status: 'ok', paidMicroUsdc: '10000' }],
-    totalTokens: 642
+    totalTokens: 642,
+    text: 'Searching DEN→BOS for July 12 morning departures so I have candidates to compare.'
   },
   {
     type: 'step',
     stepNumber: 2,
     toolCalls: ['enrich_offers'],
     toolResults: [{ tool: 'enrich_offers', status: 'ok', paidMicroUsdc: '40000', count: 2 }],
-    totalTokens: 1184
+    totalTokens: 1184,
+    text: 'Confirming the two nonstops — low carbon matters most, and two of four fits the allowance.'
   },
   {
     type: 'done',

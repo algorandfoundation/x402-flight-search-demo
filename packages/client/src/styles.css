@@ -301,6 +301,13 @@ body {
   margin-left: 0.5rem;
   font-size: 0.8rem;
 }
+.trace .step .reason {
+  color: var(--text);
+  line-height: 1.4;
+}
+.trace .step .actions {
+  margin-top: 0.15rem;
+}
 .trace .step .tool {
   font-family: var(--mono);
   color: var(--muted);

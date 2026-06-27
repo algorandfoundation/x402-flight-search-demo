@@ -21,7 +21,8 @@ import { tool } from 'ai';
 import { z } from 'zod';
 import {
   SearchConstraintsSchema,
-  type Flight
+  type Flight,
+  type SearchConstraints
 } from '@x402-flight-scaffold/shared';
 import type { FlightTools, ToolResult } from '../tools/flight-tools.js';
 
@@ -41,6 +42,9 @@ export const EnrichInputSchema = z.object({
 export interface ToolWrapperState {
   /** Every candidate offer id returned by search_flights so far. */
   candidateIds: Set<string>;
+  /** The most recent search constraints, forwarded to enrich so the server
+   *  ranks the enriched set by the user's priorities (carbon-first, etc.). */
+  searchConstraints?: SearchConstraints;
 }
 
 export function createToolWrapperState(): ToolWrapperState {
@@ -72,7 +76,9 @@ export function createToolWrappers(tools: FlightTools, state: ToolWrapperState) 
     inputSchema: SearchConstraintsSchema,
     execute: async (constraints): Promise<ToolResult> => {
       const result = await tools.searchFlights(constraints);
-      // Record candidate ids so the enrich guard can validate against them.
+      // Remember the constraints so enrich can forward them for priority-aware
+      // ranking (e.g. carbon-first), and record candidate ids for the guard.
+      state.searchConstraints = constraints;
       if (result.status === 'ok') {
         for (const f of flightsFromData(result.data)) {
           if (typeof f.id === 'string') {
@@ -99,7 +105,7 @@ export function createToolWrappers(tools: FlightTools, state: ToolWrapperState) 
           reason: `offerIds not in search results: ${unknown.join(', ')}`
         };
       }
-      return tools.enrichOffers(offerIds);
+      return tools.enrichOffers(offerIds, state.searchConstraints);
     }
   });
 
