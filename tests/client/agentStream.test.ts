@@ -148,4 +148,21 @@ describe('createLiveTransport', () => {
     expect(captured.signal).toBeDefined();
     expect(captured.signal?.aborted).toBe(true);
   });
+
+  it('includes sessionId in the POST body when provided (multi-turn)', async () => {
+    let body: { message?: string; sessionId?: string } = {};
+    const fetchImpl = (async (_url: unknown, init?: RequestInit) => {
+      body = JSON.parse(String(init?.body));
+      return new Response(streamFromChunks([encodeAgentEventSSE(STEP)]), {
+        status: 200,
+        headers: { 'content-type': 'text/event-stream' }
+      });
+    }) as unknown as typeof fetch;
+    const transport = createLiveTransport({ fetchImpl });
+    for await (const _e of transport('hi', { sessionId: 'conv-9' })) {
+      // drain
+    }
+    expect(body.message).toBe('hi');
+    expect(body.sessionId).toBe('conv-9');
+  });
 });

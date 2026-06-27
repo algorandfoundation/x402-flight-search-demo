@@ -6,9 +6,21 @@
 export { App } from './App.js';
 export type { AppProps } from './App.js';
 export { replayTransport, liveTransport, createLiveTransport } from './agentStream.js';
-export type { AgentTransport, ReplayOptions, LiveTransportOptions } from './agentStream.js';
+export type {
+  AgentTransport,
+  AgentTransportOptions,
+  ReplayOptions,
+  LiveTransportOptions
+} from './agentStream.js';
 export { createBalanceSource } from './balance.js';
 export type { AgentBalance, BalanceSource, BalanceSourceOptions } from './balance.js';
-export { agentReducer, initialState } from './state.js';
-export type { AgentAction, AgentState, Phase, TraceStep } from './state.js';
+export { agentReducer, initialState, conversationReducer, initialConversation } from './state.js';
+export type {
+  AgentAction,
+  AgentState,
+  Phase,
+  TraceStep,
+  ConversationState,
+  ConversationAction
+} from './state.js';
 export { DEN_BOS_FIXTURE, HERO_PROMPT } from './fixtures.js';

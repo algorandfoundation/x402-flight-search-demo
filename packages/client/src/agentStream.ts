@@ -8,7 +8,16 @@ import { createAgentEventSSEParser, type AgentEvent } from '@x402-flight-scaffol
  * That keeps the replay/live distinction (and any browser-only globals) out of
  * the component layer entirely.
  */
-export type AgentTransport = (message: string) => AsyncIterable<AgentEvent>;
+/** Optional per-call transport options. `sessionId` ties a turn to a multi-turn
+ *  conversation so the agent server retains context + cumulative spend. */
+export interface AgentTransportOptions {
+  sessionId?: string;
+}
+
+export type AgentTransport = (
+  message: string,
+  opts?: AgentTransportOptions
+) => AsyncIterable<AgentEvent>;
 
 export interface ReplayOptions {
   /** Optional per-event delay (ms) so the dev demo streams in visibly. */
@@ -70,14 +79,14 @@ async function safeText(res: Response): Promise<string> {
 export function createLiveTransport(opts: LiveTransportOptions = {}): AgentTransport {
   const endpoint = opts.endpoint ?? '/agent/stream';
   const doFetch = opts.fetchImpl ?? fetch;
-  return function live(message: string): AsyncIterable<AgentEvent> {
+  return function live(message: string, opts?: AgentTransportOptions): AsyncIterable<AgentEvent> {
     return (async function* () {
       const controller = new AbortController();
       try {
         const res = await doFetch(endpoint, {
           method: 'POST',
           headers: { 'content-type': 'application/json', accept: 'text/event-stream' },
-          body: JSON.stringify({ message }),
+          body: JSON.stringify({ message, ...(opts?.sessionId ? { sessionId: opts.sessionId } : {}) }),
           signal: controller.signal
         });
         if (!res.ok || !res.body) {

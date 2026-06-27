@@ -16,6 +16,7 @@ export function Composer({ onSubmit, placeholder }: ComposerProps) {
       return;
     }
     onSubmit(trimmed);
+    setValue(''); // clear so follow-up turns start from an empty composer
   }
 
   return (

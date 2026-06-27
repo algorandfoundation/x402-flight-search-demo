@@ -244,6 +244,36 @@ body {
 .convo {
   flex: 1;
 }
+/* Multi-turn conversation: stacked turns + a persistent follow-up composer. */
+.conversation {
+  flex: 1;
+}
+.conversation-head {
+  max-width: var(--col);
+  margin: 0 auto;
+  padding: 1rem 1.4rem 0;
+  display: flex;
+  justify-content: flex-end;
+}
+.conversation .new-convo {
+  background: transparent;
+  border: 1px solid var(--border-2);
+  color: var(--text-dim);
+  border-radius: 999px;
+  padding: 0.35rem 0.8rem;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+.conversation .new-convo:hover {
+  color: var(--text);
+  border-color: var(--teal-ring);
+}
+.conversation .followup {
+  max-width: var(--col);
+  margin: 0 auto;
+  padding: 0 1.4rem 6rem;
+  width: 100%;
+}
 .thread {
   max-width: var(--col);
   margin: 0 auto;

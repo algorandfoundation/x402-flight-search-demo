@@ -464,3 +464,100 @@ describe('live wallet balance', () => {
     expect(within(wallet).getByText('—')).toBeDefined();
   });
 });
+
+// ---------------------------------------------------------------------------
+// 10. Multi-turn conversation (chat log + follow-up composer + new conversation).
+// ---------------------------------------------------------------------------
+
+describe('multi-turn conversation', () => {
+  function doneWith(summary: string): AgentEvent {
+    return {
+      type: 'done',
+      response: {
+        summary,
+        constraints: BASE_CONSTRAINTS,
+        recommendation: { flightId: 'm1', reason: 'r' },
+        payment: {
+          currency: 'USDC',
+          cap: '$0.10',
+          spent: '$0.05',
+          calls: [{ tool: 'search_flights', price: '$0.01' }],
+          stoppedReason: 'completed'
+        },
+        flights: [
+          flight({
+            id: 'm1',
+            enriched: true,
+            price: { amount: '200', currency: 'USD' },
+            carbon: { kgCo2e: 150, label: 'low', estimated: true }
+          })
+        ]
+      }
+    };
+  }
+
+  // A transport that yields a distinct done per call (one per turn).
+  function transportFor(summaries: string[]): AgentTransport {
+    let i = 0;
+    return () =>
+      (async function* () {
+        const s = summaries[Math.min(i, summaries.length - 1)];
+        i += 1;
+        yield doneWith(s);
+      })();
+  }
+
+  it('keeps prior turns in the log and exposes a follow-up composer', async () => {
+    const user = userEvent.setup();
+    render(<App transport={transportFor(['first turn result', 'second turn result'])} />);
+    await submit(user, 'find DEN to BOS');
+    expect(await screen.findByText('first turn result')).toBeDefined();
+
+    // Follow-up composer is present once the turn settles.
+    const input = screen.getByRole('textbox', { name: /flight search prompt/i });
+    await user.type(input, 'now nonstop only');
+    await user.click(screen.getByRole('button', { name: /search/i }));
+
+    expect(await screen.findByText('second turn result')).toBeDefined();
+    // BOTH turns remain in the log.
+    expect(screen.getByText('first turn result')).toBeDefined();
+    expect(screen.getByText('second turn result')).toBeDefined();
+  });
+
+  it('a degraded follow-up turn renders as an error without dropping prior turns', async () => {
+    const user = userEvent.setup();
+    let n = 0;
+    const transport: AgentTransport = () =>
+      (async function* () {
+        n += 1;
+        if (n === 1) {
+          yield doneWith('first turn result');
+        } else {
+          yield { type: 'error', reason: 'insufficient funds' };
+        }
+      })();
+    render(<App transport={transport} />);
+    await submit(user, 'find flights');
+    await screen.findByText('first turn result');
+
+    const input = screen.getByRole('textbox', { name: /flight search prompt/i });
+    await user.type(input, 'confirm more');
+    await user.click(screen.getByRole('button', { name: /search/i }));
+
+    // The degraded turn renders an alert AND the first turn stays in the log.
+    expect(await screen.findByRole('alert')).toBeDefined();
+    expect(screen.getByText('first turn result')).toBeDefined();
+  });
+
+  it('new conversation clears the log back to the landing view', async () => {
+    const user = userEvent.setup();
+    render(<App transport={transportFor(['only turn'])} />);
+    await submit(user, 'find flights');
+    await screen.findByText('only turn');
+
+    await user.click(screen.getByRole('button', { name: /new conversation/i }));
+    expect(screen.queryByText('only turn')).toBeNull();
+    // Landing composer is back.
+    expect(screen.getByRole('button', { name: /search/i })).toBeDefined();
+  });
+});

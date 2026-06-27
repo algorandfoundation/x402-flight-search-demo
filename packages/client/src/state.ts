@@ -120,3 +120,44 @@ export function agentReducer(state: AgentState, action: AgentAction): AgentState
     }
   }
 }
+
+// ---------------------------------------------------------------------------
+// Conversation layer (multi-turn): a chat-LOG of turns. Each turn is a full
+// AgentState driven by the per-turn `agentReducer` above; the conversation
+// reducer appends a turn on `start`, routes step/done/error to the LAST turn,
+// and clears on `reset` (new conversation).
+// ---------------------------------------------------------------------------
+
+export interface ConversationState {
+  turns: AgentState[];
+}
+
+export function initialConversation(): ConversationState {
+  return { turns: [] };
+}
+
+/** A UI-only action to clear the conversation and start fresh. */
+export interface ResetConversationAction {
+  type: 'reset';
+}
+
+export type ConversationAction = AgentAction | ResetConversationAction;
+
+export function conversationReducer(
+  state: ConversationState,
+  action: ConversationAction
+): ConversationState {
+  if (action.type === 'reset') {
+    return { turns: [] };
+  }
+  if (action.type === 'start') {
+    // Append a fresh running turn — keeps prior turns visible in the log.
+    return { turns: [...state.turns, initialState(action.message)] };
+  }
+  // step / done / error → update the active (last) turn via the per-turn reducer.
+  if (state.turns.length === 0) {
+    return state; // no active turn (shouldn't happen); ignore defensively.
+  }
+  const last = state.turns[state.turns.length - 1];
+  return { turns: [...state.turns.slice(0, -1), agentReducer(last, action)] };
+}

@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { agentReducer, initialState } from '@x402-flight-scaffold/client';
+import {
+  agentReducer,
+  initialState,
+  conversationReducer,
+  initialConversation
+} from '@x402-flight-scaffold/client';
 import type { AgentEvent, StructuredResponse } from '@x402-flight-scaffold/shared';
 
 // A minimal step event with one paid tool result.
@@ -126,5 +131,41 @@ describe('agentReducer — start action', () => {
     expect(reseeded.trace.length).toBe(0);
     expect(reseeded.liveSpentMicro).toBe(0n);
     expect(reseeded.response).toBeNull();
+  });
+});
+
+describe('conversationReducer — multi-turn chat log', () => {
+  it('start appends a running turn; prior turns stay in the log', () => {
+    let c = initialConversation();
+    expect(c.turns.length).toBe(0);
+    c = conversationReducer(c, { type: 'start', message: 'first' });
+    c = conversationReducer(c, { type: 'done', response: RESPONSE });
+    c = conversationReducer(c, { type: 'start', message: 'second' });
+    expect(c.turns.length).toBe(2);
+    expect(c.turns[0]?.message).toBe('first');
+    expect(c.turns[0]?.phase).toBe('done'); // earlier turn preserved
+    expect(c.turns[1]?.message).toBe('second');
+    expect(c.turns[1]?.phase).toBe('running');
+  });
+
+  it('routes step/done to the LAST turn only', () => {
+    let c = initialConversation();
+    c = conversationReducer(c, { type: 'start', message: 'first' });
+    c = conversationReducer(c, { type: 'done', response: RESPONSE });
+    c = conversationReducer(c, { type: 'start', message: 'second' });
+    c = conversationReducer(c, step(1, 'search_flights', '10000'));
+
+    // First turn untouched; second turn got the step.
+    expect(c.turns[0]?.trace.length).toBe(0);
+    expect(c.turns[1]?.trace.length).toBe(1);
+    expect(c.turns[1]?.liveSpentMicro).toBe(10000n);
+  });
+
+  it('reset clears the whole conversation', () => {
+    let c = initialConversation();
+    c = conversationReducer(c, { type: 'start', message: 'first' });
+    c = conversationReducer(c, { type: 'done', response: RESPONSE });
+    c = conversationReducer(c, { type: 'reset' });
+    expect(c.turns.length).toBe(0);
   });
 });
