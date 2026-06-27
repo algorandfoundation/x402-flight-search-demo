@@ -217,6 +217,11 @@ function makeDeps(
     searchPriceMicroUsdc: 10_000n,
     enrichUnitPriceMicroUsdc: 20_000n,
     currency: 'USDC',
+    getBuyerBalance: async () => ({
+      address: MOCK_CLIENT_ADDRESS,
+      usdcMicro: '320000',
+      usdc: '0.32'
+    }),
     meta: {
       modelId: 'mock-grok',
       resourceBaseUrl: baseUrl,
@@ -266,6 +271,19 @@ describe('createAgentServer (real node:http socket, offline)', () => {
       expect(last.response.payment.spent).toBe('$0.05');
       expect(last.response.payment.stoppedReason).toBe('completed');
     }
+  });
+
+  it('GET /agent/balance returns the buyer wallet balance', async () => {
+    running = await startServer();
+    const base = await startAgentServer(
+      makeDeps(running.baseUrl, makeScriptedModel(searchThenEnrich([ID_0, ID_1])))
+    );
+    const res = await fetch(`${base}/agent/balance`);
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as { address: string; usdc: string; usdcMicro: string };
+    expect(body.usdc).toBe('0.32');
+    expect(body.usdcMicro).toBe('320000');
+    expect(body.address).toBe(MOCK_CLIENT_ADDRESS);
   });
 
   it('GET /health returns ok + the model id', async () => {

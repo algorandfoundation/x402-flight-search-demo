@@ -22,9 +22,19 @@
 import { createGoogleGenerativeAI } from '@ai-sdk/google';
 import type { LanguageModel } from 'ai';
 import { AlgorandClient } from '@algorandfoundation/algokit-utils';
+import algosdk from 'algosdk';
 import { toClientAvmSigner, type ClientAvmSigner } from '@x402/avm';
-import { usdToMicro } from '@x402-flight-scaffold/shared';
+import { usdToMicro, microToUsd } from '@x402-flight-scaffold/shared';
 import { createFlightTools, type FlightTools } from '../tools/index.js';
+
+/** Live buyer-wallet balance snapshot for the UI's always-on balance display. */
+export interface AgentBalance {
+  address: string;
+  /** USDC balance in atomic micro-USDC, as a decimal string. */
+  usdcMicro: string;
+  /** Formatted USDC, e.g. "0.32". */
+  usdc: string;
+}
 
 /** Everything the SSE server needs to run one turn. Model + signer + chain are
  *  shared (stateless); `makeTools` mints a fresh, spend-reset tools instance. */
@@ -36,6 +46,9 @@ export interface AgentRuntimeConfig {
   searchPriceMicroUsdc: bigint;
   enrichUnitPriceMicroUsdc: bigint;
   currency: string;
+  /** Read the buyer wallet's current USDC balance from chain (for the live
+   *  balance display). Reads only — never broadcasts. */
+  getBuyerBalance: () => Promise<AgentBalance>;
   /** Display-only metadata for startup logging. */
   meta: {
     modelId: string;
@@ -131,6 +144,12 @@ export function buildLiveAgentDeps(opts: BuildDepsOptions = {}): AgentRuntimeCon
       algorandClient
     });
 
+  const usdcAsaId = Number(env.USDC_TESTNET_ASA_ID) || 10458941;
+  const getBuyerBalance = async (): Promise<AgentBalance> => {
+    const micro = await readUsdcMicro(algodUrl, algodToken, signer.address, usdcAsaId);
+    return { address: signer.address, usdcMicro: micro.toString(), usdc: microToUsd(micro) };
+  };
+
   return {
     model,
     makeTools,
@@ -138,6 +157,7 @@ export function buildLiveAgentDeps(opts: BuildDepsOptions = {}): AgentRuntimeCon
     searchPriceMicroUsdc,
     enrichUnitPriceMicroUsdc,
     currency,
+    getBuyerBalance,
     meta: {
       modelId,
       resourceBaseUrl,
@@ -145,6 +165,27 @@ export function buildLiveAgentDeps(opts: BuildDepsOptions = {}): AgentRuntimeCon
       buyerAddress: signer.address
     }
   };
+}
+
+/** Read an account's USDC (ASA) balance in atomic micro-USDC. 0 if unfunded /
+ *  not opted in. Read-only — never broadcasts. */
+async function readUsdcMicro(
+  algodUrl: string,
+  algodToken: string,
+  address: string,
+  asaId: number
+): Promise<bigint> {
+  const algod = new algosdk.Algodv2(algodToken, algodUrl, '');
+  try {
+    const info = await algod.accountInformation(address).do();
+    const assets = (info.assets ?? []) as Array<{ assetId: bigint | number; amount: bigint | number }>;
+    const holding = assets.find((a) => Number(a.assetId) === asaId);
+    return holding ? BigInt(holding.amount) : 0n;
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : String(err);
+    if (msg.includes('404')) return 0n; // never funded
+    throw err;
+  }
 }
 
 function capMicroOptional(raw: string | undefined): bigint | undefined {

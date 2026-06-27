@@ -47,6 +47,16 @@ async function handle(
     return;
   }
 
+  // Live buyer-wallet balance for the always-on balance display. Read-only.
+  if (req.method === 'GET' && pathname === '/agent/balance') {
+    try {
+      sendJson(res, 200, await deps.getBuyerBalance());
+    } catch (err) {
+      sendJson(res, 502, { error: err instanceof Error ? err.message : String(err) });
+    }
+    return;
+  }
+
   if (req.method !== 'POST' || pathname !== STREAM_PATH) {
     sendJson(res, 404, { error: 'not found' });
     return;

@@ -94,6 +94,9 @@ body {
   color: var(--teal);
   font-weight: 500;
 }
+.rail .net .wallet b {
+  color: var(--indigo);
+}
 
 .eyebrow {
   font-family: var(--mono);

@@ -441,3 +441,26 @@ describe('agent reasoning trace', () => {
     expect(screen.getAllByText(/search_flights/i).length).toBeGreaterThan(0);
   });
 });
+
+// ---------------------------------------------------------------------------
+// 9. Always-on wallet balance in the top rail.
+// ---------------------------------------------------------------------------
+
+describe('live wallet balance', () => {
+  it('polls the injected balance source and shows it in the top rail', async () => {
+    const balanceSource = async () => ({
+      address: 'NAFQTENQL36EFG5CKDRR7UML7MJ22I3QV6LC7P2L3ECKOO6VYS3BEKJLSU',
+      usdcMicro: '320000',
+      usdc: '0.32'
+    });
+    render(<App transport={replayTransport([])} balanceSource={balanceSource} />);
+    const wallet = await screen.findByLabelText(/agent wallet balance/i);
+    expect(await within(wallet).findByText('$0.32')).toBeDefined();
+  });
+
+  it('shows a placeholder when no balance source is provided', () => {
+    render(<App transport={replayTransport([])} />);
+    const wallet = screen.getByLabelText(/agent wallet balance/i);
+    expect(within(wallet).getByText('—')).toBeDefined();
+  });
+});
