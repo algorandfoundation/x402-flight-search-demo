@@ -14,6 +14,9 @@
   --teal-dim: #4ac9ad;
   --teal-soft: rgba(93, 228, 199, 0.12);
   --teal-ring: rgba(93, 228, 199, 0.32);
+  /* Distinct hue for the `search` spend segment so it reads clearly apart from
+     the teal `enrich` segments in the allowance meter. */
+  --indigo: #7aa2f7;
   /* Semantic — distinct from the accent: carbon / price signals */
   --good: #7fd6a0;
   --warn: #e7b864;
@@ -357,7 +360,7 @@ body {
   height: 100%;
 }
 .meter .seg.search {
-  background: var(--teal-dim);
+  background: var(--indigo);
 }
 .meter .seg.enrich {
   background: var(--teal);
@@ -389,7 +392,7 @@ body {
   border-radius: 2px;
 }
 .ledger .row .swatch.search {
-  background: var(--teal-dim);
+  background: var(--indigo);
 }
 .ledger .row .swatch.enrich {
   background: var(--teal);

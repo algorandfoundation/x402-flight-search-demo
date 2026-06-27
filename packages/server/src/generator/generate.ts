@@ -149,8 +149,22 @@ export function generateCandidates(
 }
 
 // Carbon model: kg CO2e per km per passenger for a narrow/medium jet, with a
-// penalty for the extra distance + taxi of a connecting itinerary.
+// penalty for the extra distance + taxi of a connecting itinerary, scaled by a
+// per-flight efficiency factor so emissions vary realistically instead of being
+// identical for every flight on the same route.
 const CARBON_KG_PER_KM = 0.12;
+
+// Relative fleet fuel-efficiency per airline (newer/denser fleets emit less per
+// seat-km). Anchors the variability to the carrier so it reads as a real signal
+// ("Alaska's newer fleet is greener") rather than pure noise. Deterministic.
+const FLEET_EFFICIENCY: Record<string, number> = {
+  'Alaska Airlines': 0.86,
+  'JetBlue Airways': 0.91,
+  'Delta Air Lines': 0.97,
+  'United Airlines': 1.0,
+  'American Airlines': 1.06,
+  'Southwest Airlines': 1.1
+};
 
 function carbonLabel(kgCo2e: number): CarbonLabel {
   if (kgCo2e < 250) return 'low';
@@ -185,9 +199,15 @@ export function enrichOffers(ids: string[], opts?: GenerateOpts): Flight[] {
     const jitterMicro = BigInt(Math.round(priceRng() * 6_000_000)); // up to +$6
     const priceMicro = bandFloorMicro + distMicro + jitterMicro;
 
-    // Carbon: distance * factor, with a stop penalty for reroute + extra taxi.
+    // Carbon: distance * factor * per-flight efficiency, with a stop penalty for
+    // reroute + extra taxi. Efficiency = the carrier's fleet factor times a
+    // stable per-offer jitter (±6%), seeded by id so it's deterministic and
+    // reproduces identically on re-enrichment of the same offer.
+    const carbonRng = seededRng(hashSeed(seed, 'carbon', id));
+    const fleetFactor = FLEET_EFFICIENCY[base.airline] ?? 1;
+    const efficiency = fleetFactor * (0.94 + carbonRng() * 0.12);
     const stopsPenalty = base.stops === 0 ? 1 : 1.12;
-    const kgCo2e = Math.round(km * CARBON_KG_PER_KM * stopsPenalty);
+    const kgCo2e = Math.round(km * CARBON_KG_PER_KM * efficiency * stopsPenalty);
 
     return {
       ...base,
