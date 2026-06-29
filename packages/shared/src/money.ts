@@ -1,6 +1,23 @@
 /**
  * USDC (6-decimal) money helpers. All math is done with BigInt micro-units to
  * avoid float rounding. Strings are the wire format used elsewhere in the demo.
+ *
+ * ┌─ TWO DELIBERATELY DIFFERENT OUTPUT FORMATS (don't "unify" them) ─────────────┐
+ * │                                                                              │
+ * │  microToUsd / formatUsd  →  TRIMMED, variable precision ("$0.1", "$0.002").  │
+ * │      Used for the x402 USDC ALLOWANCE + per-call payment amounts. These are  │
+ * │      real on-chain micro-USDC values and go as low as sub-cent (a single     │
+ * │      enrich offer is $0.002), so trailing-zero trimming keeps tiny amounts    │
+ * │      readable and exact. This is why the cap renders "$0.1", not "$0.10".     │
+ * │                                                                              │
+ * │  microToFixed           →  FIXED 2 decimals ("$283.40", "$75.00").           │
+ * │      Used ONLY for human-facing flight FARES, which should look like prices   │
+ * │      a traveller expects. Never used for the x402 payment/allowance numbers.  │
+ * │                                                                              │
+ * │  A reviewer will notice "$0.1" (allowance) sits next to "$283.40" (fare) and  │
+ * │  want to make formatUsd 2dp — DON'T: that would turn the $0.002 enrich amount │
+ * │  into "$0.00" and erase the per-call cost the demo exists to show.            │
+ * └──────────────────────────────────────────────────────────────────────────────┘
  */
 
 const MICRO_PER_USD = 1_000_000n;
