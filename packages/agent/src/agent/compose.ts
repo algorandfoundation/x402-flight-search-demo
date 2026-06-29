@@ -352,6 +352,84 @@ function composeUnsupportedResponse(args: {
 }
 
 /**
+ * The display pieces both compose paths produce: the constraints to echo, the
+ * flights to show, how many of them are enriched, and the recommendation. The
+ * single-shot and multi-turn paths derive these differently but converge here,
+ * so the rest of compose (payment, summary, validation) is shared.
+ */
+interface DerivedDisplay {
+  constraints: SearchConstraints | undefined;
+  flights: Flight[];
+  enrichedCount: number;
+  recommendation: Recommendation;
+}
+
+/**
+ * MULTI-TURN derivation. Display = the current search's candidates overlaid with
+ * enriched memory by id (only ids in the current candidates show enriched data;
+ * prior-route enriched flights stay remembered but off-screen). The enriched
+ * subset is re-ranked by the LATEST constraints — this is the "change a
+ * constraint → new recommendation for free" path (data already bought, no re-pay).
+ */
+function deriveFromSession(session: ComposeSessionView): DerivedDisplay {
+  const constraints = session.searchConstraints;
+  const enrichedScored = constraints
+    ? scoreFlights([...session.enrichedById.values()], constraints)
+    : [...session.enrichedById.values()];
+  const enrichedScoredById = new Map(enrichedScored.map((f) => [f.id, f]));
+  const flights = session.currentCandidates.map((c) => enrichedScoredById.get(c.id) ?? c);
+  const displayedEnriched = flights.filter((f) => f.enriched);
+  const recommendation =
+    displayedEnriched.length > 0 && constraints
+      ? pickRecommendation(displayedEnriched, constraints)
+      : fallbackRecommendation(flights);
+  return { constraints, flights, enrichedCount: displayedEnriched.length, recommendation };
+}
+
+/**
+ * SINGLE-SHOT (legacy) derivation: everything from this run's recorded calls.
+ * Enriched flights replace their candidate twins by id; the recommendation comes
+ * from the last successful enrich's server pick if it is still on screen, else a
+ * scored fallback over the candidates.
+ */
+function deriveFromCalls(calls: RecordedToolCall[]): DerivedDisplay {
+  const searchOk = calls.find((c) => c.tool === SEARCH_TOOL && c.result.status === 'ok');
+  const enrichOks = calls.filter((c) => c.tool === ENRICH_TOOL && c.result.status === 'ok');
+
+  const searchCall = calls.find((c) => c.tool === SEARCH_TOOL);
+  const constraints =
+    (searchOk && searchOk.result.status === 'ok'
+      ? constraintsFromData(searchOk.result.data)
+      : undefined) ??
+    (searchCall && isSearchConstraints(searchCall.input)
+      ? (searchCall.input as SearchConstraints)
+      : undefined);
+
+  const candidates =
+    searchOk && searchOk.result.status === 'ok' ? flightsFromData(searchOk.result.data) : [];
+
+  const enrichedById = new Map<string, Flight>();
+  let lastEnrichRecommendation: Recommendation | undefined;
+  for (const c of enrichOks) {
+    if (c.result.status !== 'ok') continue;
+    for (const f of flightsFromData(c.result.data)) {
+      enrichedById.set(f.id, f);
+    }
+    const rec = recommendationFromData(c.result.data);
+    if (rec) lastEnrichRecommendation = rec;
+  }
+  const enriched = [...enrichedById.values()];
+  const flights = mergeFlights(candidates, enriched);
+
+  const recommendation =
+    lastEnrichRecommendation && flights.some((f) => f.id === lastEnrichRecommendation!.flightId)
+      ? lastEnrichRecommendation
+      : fallbackRecommendation(flights);
+
+  return { constraints, flights, enrichedCount: enriched.length, recommendation };
+}
+
+/**
  * Compose and validate the StructuredResponse. Throws (via zod) only on genuine
  * shape drift — every field is reconstructed defensively from tool results.
  */
@@ -377,67 +455,10 @@ export function composeStructuredResponse(params: ComposeParams): StructuredResp
     });
   }
 
-  let constraints: SearchConstraints | undefined;
-  let flights: Flight[];
-  let enrichedCount: number;
-  let recommendation: Recommendation;
-
-  if (session) {
-    // MULTI-TURN: derive the display set from cumulative session state. Display =
-    // the current search's candidates overlaid with enriched memory by id (only
-    // ids in the current candidates show enriched data; prior-route enriched
-    // flights stay remembered but off-screen). Re-rank the enriched subset by the
-    // LATEST constraints — this is the "change a constraint → new recommendation
-    // for free" path (the data is already bought; no re-pay).
-    constraints = session.searchConstraints;
-    const enrichedScored = constraints
-      ? scoreFlights([...session.enrichedById.values()], constraints)
-      : [...session.enrichedById.values()];
-    const enrichedScoredById = new Map(enrichedScored.map((f) => [f.id, f]));
-    flights = session.currentCandidates.map((c) => enrichedScoredById.get(c.id) ?? c);
-    const displayedEnriched = flights.filter((f) => f.enriched);
-    enrichedCount = displayedEnriched.length;
-    recommendation =
-      displayedEnriched.length > 0 && constraints
-        ? pickRecommendation(displayedEnriched, constraints)
-        : fallbackRecommendation(flights);
-  } else {
-    // SINGLE-SHOT (legacy): derive everything from this run's calls.
-    const searchOk = calls.find((c) => c.tool === SEARCH_TOOL && c.result.status === 'ok');
-    const enrichOks = calls.filter((c) => c.tool === ENRICH_TOOL && c.result.status === 'ok');
-
-    const searchCall = calls.find((c) => c.tool === SEARCH_TOOL);
-    constraints =
-      (searchOk && searchOk.result.status === 'ok'
-        ? constraintsFromData(searchOk.result.data)
-        : undefined) ??
-      (searchCall && isSearchConstraints(searchCall.input)
-        ? (searchCall.input as SearchConstraints)
-        : undefined);
-
-    const candidates =
-      searchOk && searchOk.result.status === 'ok' ? flightsFromData(searchOk.result.data) : [];
-
-    const enrichedById = new Map<string, Flight>();
-    let lastEnrichRecommendation: Recommendation | undefined;
-    for (const c of enrichOks) {
-      if (c.result.status !== 'ok') continue;
-      for (const f of flightsFromData(c.result.data)) {
-        enrichedById.set(f.id, f);
-      }
-      const rec = recommendationFromData(c.result.data);
-      if (rec) lastEnrichRecommendation = rec;
-    }
-    const enriched = [...enrichedById.values()];
-    flights = mergeFlights(candidates, enriched);
-    enrichedCount = enriched.length;
-
-    if (lastEnrichRecommendation && flights.some((f) => f.id === lastEnrichRecommendation!.flightId)) {
-      recommendation = lastEnrichRecommendation;
-    } else {
-      recommendation = fallbackRecommendation(flights);
-    }
-  }
+  // Both paths produce the same display pieces; only the derivation differs.
+  const derived = session ? deriveFromSession(session) : deriveFromCalls(calls);
+  const { flights, enrichedCount, recommendation } = derived;
+  let constraints = derived.constraints;
 
   const recAirline = flights.find((f) => f.id === recommendation.flightId)?.airline;
 
