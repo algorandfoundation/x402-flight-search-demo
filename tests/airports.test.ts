@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   isSupportedAirport,
+  resolveAirport,
   supportedAirportCodes,
   supportedAirportsList,
   AIRPORTS
@@ -20,6 +21,19 @@ describe('airports: supported network (single source of truth)', () => {
   it('rejects an off-network code', () => {
     expect(isSupportedAirport('HND')).toBe(false);
     expect(isSupportedAirport('')).toBe(false);
+  });
+
+  it('resolveAirport normalizes metro/city aliases and case to canonical codes', () => {
+    expect(resolveAirport('TOR')).toBe('YYZ'); // Toronto metro → our airport
+    expect(resolveAirport('YTO')).toBe('YYZ');
+    expect(resolveAirport('NYC')).toBe('JFK');
+    expect(resolveAirport('CHI')).toBe('ORD');
+    expect(resolveAirport('WAS')).toBe('DCA');
+    expect(resolveAirport('yyz')).toBe('YYZ'); // case-insensitive
+    expect(resolveAirport(' dub ')).toBe('DUB'); // trims
+    expect(resolveAirport('NRT')).toBeUndefined(); // truly unsupported
+    // The reported alias makes a supported city pass the guard regardless of code.
+    expect(isSupportedAirport('TOR')).toBe(true);
   });
 
   it('lists every supported airport as "City (CODE)"', () => {

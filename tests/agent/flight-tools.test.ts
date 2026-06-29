@@ -269,4 +269,20 @@ describe('flight-tools: unsupported-route guard (pre-payment, offline)', () => {
     });
     expect(res.status).toBe('payment_failed');
   });
+
+  it('accepts a metro alias (TOR→YYZ) instead of rejecting the city', async () => {
+    // Toronto IS supported as YYZ; the model often sends the metro code TOR.
+    // The guard must normalize and let it through (payment_failed = reached the
+    // paid path), NOT return the unsupported sentinel.
+    const tools = offlineTools();
+    const res = await tools.searchFlights({
+      origin: 'TOR',
+      destination: 'DUB',
+      departureDate: '2026-07-12',
+      tripType: 'one-way',
+      maxStops: 1,
+      priorities: ['price_desc']
+    });
+    expect(res.status).toBe('payment_failed'); // not the unsupported ok-sentinel
+  });
 });

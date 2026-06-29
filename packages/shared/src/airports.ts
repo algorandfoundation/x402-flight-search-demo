@@ -37,9 +37,33 @@ export const AIRPORTS: Record<string, AirportInfo> = {
   DUB: { lat: 53.4264, lon: -6.2499, city: 'Dublin' }
 };
 
-/** True if `code` is a supported IATA airport (case-sensitive, as stored). */
+/**
+ * Common alternate codes (metropolitan-area / city codes) → our canonical
+ * airport code. LLMs often resolve a city to its metro code (Toronto→TOR) rather
+ * than the specific airport we model (YYZ); accept those so a supported city
+ * isn't rejected over the code spelling.
+ */
+const AIRPORT_ALIASES: Record<string, string> = {
+  TOR: 'YYZ', // Toronto metro
+  YTO: 'YYZ',
+  NYC: 'JFK', // New York metro
+  CHI: 'ORD', // Chicago metro
+  WAS: 'DCA' // Washington metro
+};
+
+/**
+ * Resolve an input code to a canonical supported airport code, or undefined if
+ * unsupported. Case-insensitive; accepts metro/city aliases (TOR→YYZ, NYC→JFK…).
+ */
+export function resolveAirport(code: string): string | undefined {
+  const up = code.trim().toUpperCase();
+  if (Object.prototype.hasOwnProperty.call(AIRPORTS, up)) return up;
+  return AIRPORT_ALIASES[up];
+}
+
+/** True if `code` is a supported airport (canonical or a known alias). */
 export function isSupportedAirport(code: string): boolean {
-  return Object.prototype.hasOwnProperty.call(AIRPORTS, code);
+  return resolveAirport(code) !== undefined;
 }
 
 /** All supported IATA codes. */

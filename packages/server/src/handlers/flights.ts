@@ -7,7 +7,7 @@ import type { Request, Response } from 'express';
 import {
   SearchToolInputSchema,
   EnrichToolInputSchema,
-  isSupportedAirport,
+  resolveAirport,
   supportedAirportsList
 } from '@x402-flight-scaffold/shared';
 import {
@@ -32,22 +32,25 @@ export function searchHandler(req: Request, res: Response): void {
     return;
   }
 
-  const { searchIntentId, constraints } = parsed.data;
+  const { searchIntentId, constraints: rawConstraints } = parsed.data;
 
-  // Validate the route against the supported network BEFORE generating, so an
-  // off-network code returns a clear 400 instead of a 500 from the distance
-  // lookup. (The agent also guards this before paying; this protects any other
-  // caller and keeps the resource server honest.)
-  const badCodes = [constraints.origin, constraints.destination].filter(
-    (code) => !isSupportedAirport(code)
-  );
-  if (badCodes.length > 0) {
+  // Resolve codes to canonical supported airports (accepting metro aliases like
+  // TOR→YYZ) BEFORE generating, so an off-network code returns a clear 400 instead
+  // of a 500 from the distance lookup. (The agent also normalizes before paying;
+  // this protects any other caller and keeps the resource server honest.)
+  const origin = resolveAirport(rawConstraints.origin);
+  const destination = resolveAirport(rawConstraints.destination);
+  if (!origin || !destination) {
+    const badCodes: string[] = [];
+    if (!origin) badCodes.push(rawConstraints.origin);
+    if (!destination) badCodes.push(rawConstraints.destination);
     res.status(400).json({
       error: `unsupported airport code(s): ${badCodes.join(', ')}`,
       supported: supportedAirportsList()
     });
     return;
   }
+  const constraints = { ...rawConstraints, origin, destination };
 
   const candidates = generateCandidates(constraints, { seed });
 

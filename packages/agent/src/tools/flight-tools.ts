@@ -33,7 +33,7 @@ import { wrapFetchWithPayment, x402Client } from '@x402/fetch';
 import { ExactAvmScheme } from '@x402/avm/exact/client';
 import { ALGORAND_TESTNET_CAIP2, type ClientAvmSigner } from '@x402/avm';
 import {
-  isSupportedAirport,
+  resolveAirport,
   supportedAirportsList,
   type SearchConstraints
 } from '@x402-flight-scaffold/shared';
@@ -230,16 +230,17 @@ export function createFlightTools(opts: FlightToolsOptions): FlightTools {
       // The server's SearchToolInput requires a searchIntentId + constraints.
       const searchIntentId = `intent_${Date.now()}_${Math.floor(Math.random() * 1e6)}`;
 
-      // Pre-payment route guard: an unsupported origin/destination would make the
-      // server's great-circle lookup fail. Short-circuit here — NO payment, NO
-      // network — and return a TERMINAL ok result (empty flights + an
-      // `unsupported` marker) so the model relays it WITHOUT retrying. This is
-      // the safety net; the system prompt already lists supported routes so the
-      // model normally never reaches here.
-      const unsupported = [constraints.origin, constraints.destination].filter(
-        (code) => !isSupportedAirport(code)
-      );
-      if (unsupported.length > 0) {
+      // Pre-payment route guard: resolve each code to a canonical supported
+      // airport (accepting metro aliases like TOR→YYZ). An unsupported code would
+      // make the server's great-circle lookup fail, so short-circuit here — NO
+      // payment, NO network — with a TERMINAL ok result (empty flights + an
+      // `unsupported` marker) the model relays WITHOUT retrying.
+      const origin = resolveAirport(constraints.origin);
+      const destination = resolveAirport(constraints.destination);
+      if (!origin || !destination) {
+        const unsupported: string[] = [];
+        if (!origin) unsupported.push(constraints.origin);
+        if (!destination) unsupported.push(constraints.destination);
         return {
           status: 'ok',
           paidMicroUsdc: '0',
@@ -258,7 +259,9 @@ export function createFlightTools(opts: FlightToolsOptions): FlightTools {
         };
       }
 
-      return paidPost(`${baseUrl}/api/search`, { searchIntentId, constraints });
+      // Send the CANONICAL codes (TOR→YYZ) so the server + offer ids are consistent.
+      const normalized = { ...constraints, origin, destination };
+      return paidPost(`${baseUrl}/api/search`, { searchIntentId, constraints: normalized });
     },
 
     async enrichOffers(
