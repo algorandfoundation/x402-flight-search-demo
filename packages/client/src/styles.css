@@ -654,27 +654,43 @@ body {
   font-size: 0.74rem;
 }
 .leg .line {
-  width: 100%;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, var(--border-2) 18%, var(--border-2) 82%, transparent);
   position: relative;
+  width: 100%;
+  height: 0.85rem;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+}
+.leg .line::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 1px;
+  transform: translateY(-50%);
+  background: linear-gradient(90deg, transparent, var(--border-2) 18%, var(--border-2) 82%, transparent);
+  pointer-events: none;
 }
 .leg .line .plane {
-  position: absolute;
-  right: -2px;
-  top: -6px;
+  position: relative;
+  z-index: 1;
   color: var(--text-dim);
-  font-size: 0.8rem;
+  font-size: 0.85rem;
+  line-height: 1;
+  margin-right: -2px;
+  display: flex;
+  align-items: center;
 }
 .leg .line .stopdot {
   position: absolute;
-  top: -3px;
+  top: 50%;
+  left: 50%;
   width: 6px;
   height: 6px;
   border-radius: 50%;
   background: var(--warn);
-  left: 50%;
-  transform: translateX(-50%);
+  transform: translate(-50%, -50%);
 }
 .leg .stops {
   font-size: 0.72rem;

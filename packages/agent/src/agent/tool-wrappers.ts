@@ -64,6 +64,33 @@ export function createToolWrapperState(): ToolWrapperState {
   };
 }
 
+/** The `unsupported` marker the search guard attaches when a route is off-network. */
+export interface UnsupportedSearchData {
+  codes: string[];
+  supported: string;
+  message: string;
+}
+
+/** Read the `unsupported` marker from a guarded search result's `data`, if present. */
+export function unsupportedFromData(data: unknown): UnsupportedSearchData | undefined {
+  if (data && typeof data === 'object') {
+    const u = (data as { unsupported?: unknown }).unsupported;
+    if (
+      u &&
+      typeof u === 'object' &&
+      typeof (u as UnsupportedSearchData).message === 'string'
+    ) {
+      return u as UnsupportedSearchData;
+    }
+  }
+  return undefined;
+}
+
+/** True when an `ok` search result is actually the off-network guard sentinel. */
+function isUnsupportedData(data: unknown): boolean {
+  return unsupportedFromData(data) !== undefined;
+}
+
 /** Extract a flights array from an `ok` ToolResult's `data`, defensively. */
 function flightsFromData(data: unknown): Flight[] {
   if (
@@ -89,6 +116,12 @@ export function createToolWrappers(tools: FlightTools, state: ToolWrapperState) 
     inputSchema: SearchConstraintsSchema,
     execute: async (constraints): Promise<ToolResult> => {
       const result = await tools.searchFlights(constraints);
+      // Unsupported route (guarded, never paid): leave session state untouched so
+      // a prior turn's candidates/constraints stay on screen. compose surfaces the
+      // "not supported" message from the result data.
+      if (result.status === 'ok' && isUnsupportedData(result.data)) {
+        return result;
+      }
       // Remember the constraints so enrich forwards them and compose ranks by
       // them. On success: REPLACE the display candidates with this search's set,
       // and UNION their ids into the never-cleared guard set.

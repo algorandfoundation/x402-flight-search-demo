@@ -34,7 +34,12 @@ import {
   type StoppedReason
 } from '@x402-flight-scaffold/shared';
 import type { ToolResult } from '../tools/flight-tools.js';
-import { SEARCH_TOOL, ENRICH_TOOL } from './tool-wrappers.js';
+import {
+  SEARCH_TOOL,
+  ENRICH_TOOL,
+  unsupportedFromData,
+  type UnsupportedSearchData
+} from './tool-wrappers.js';
 
 /**
  * Session-accumulated view used by the MULTI-TURN compose path (the three
@@ -80,7 +85,20 @@ export interface ComposeParams {
    *  constraints, recommendation, and payment ledger come from here; `calls`
    *  still drives the per-turn stoppedReason. */
   session?: ComposeSessionView;
+  /** The model's terminal reply. Used as the summary ONLY when no search ran this
+   *  turn (direct answer / unsupported refusal) so we render a message, not throw. */
+  modelText?: string;
 }
+
+/** Placeholder constraints for a turn where no search ran (direct answer). */
+const NO_SEARCH_CONSTRAINTS: SearchConstraints = {
+  origin: '—',
+  destination: '—',
+  departureDate: '',
+  tripType: 'one-way',
+  maxStops: 0,
+  priorities: []
+};
 
 function flightsFromData(data: unknown): Flight[] {
   if (
@@ -144,6 +162,11 @@ function buildPaymentCalls(
   const out: PaymentCall[] = [];
   for (const c of calls) {
     if (c.result.status !== 'ok') {
+      continue;
+    }
+    // Skip zero-cost "ok" results (the unsupported-route guard pays nothing) so
+    // the ledger never shows a $0 call.
+    if (c.result.paidMicroUsdc === '0') {
       continue;
     }
     if (c.tool === SEARCH_TOOL) {
@@ -275,6 +298,59 @@ function buildSummary(args: {
   return parts.join(' ');
 }
 
+/** Find the first search call whose ok result is the off-network guard sentinel. */
+function findUnsupportedSearch(
+  calls: RecordedToolCall[]
+): { marker: UnsupportedSearchData; constraints?: SearchConstraints } | undefined {
+  for (const c of calls) {
+    if (c.tool !== SEARCH_TOOL || c.result.status !== 'ok') continue;
+    const marker = unsupportedFromData(c.result.data);
+    if (marker) {
+      return { marker, constraints: constraintsFromData(c.result.data) };
+    }
+  }
+  return undefined;
+}
+
+/**
+ * Build the response for an unsupported-route turn. Preserves the prior display
+ * (multi-turn session candidates) so the screen does not blank; single-shot
+ * shows no flights. No recommendation is invented when there is nothing to show.
+ */
+function composeUnsupportedResponse(args: {
+  unsupported: UnsupportedSearchData;
+  fallbackConstraints?: SearchConstraints;
+  params: ComposeParams;
+}): StructuredResponse {
+  const { unsupported, fallbackConstraints, params } = args;
+  const { spentMicroUsdc, budgetCapMicroUsdc, currency, session } = params;
+
+  const flights = session?.currentCandidates ?? [];
+  const constraints = session?.searchConstraints ?? fallbackConstraints;
+  if (!constraints) {
+    throw new Error(
+      'composeUnsupportedResponse: no constraints available for the unsupported route'
+    );
+  }
+  const recommendation = fallbackRecommendation(flights);
+  const ledgerCalls = session?.ledgerCalls ?? params.calls;
+
+  const response: StructuredResponse = {
+    summary: unsupported.message,
+    constraints,
+    recommendation,
+    payment: {
+      currency,
+      cap: formatUsd(budgetCapMicroUsdc),
+      spent: formatUsd(spentMicroUsdc),
+      calls: buildPaymentCalls(ledgerCalls, params.enrichUnitPriceMicroUsdc),
+      stoppedReason: 'completed'
+    },
+    flights
+  };
+  return StructuredResponseSchema.parse(response);
+}
+
 /**
  * Compose and validate the StructuredResponse. Throws (via zod) only on genuine
  * shape drift — every field is reconstructed defensively from tool results.
@@ -288,6 +364,18 @@ export function composeStructuredResponse(params: ComposeParams): StructuredResp
     enrichUnitPriceMicroUsdc,
     session
   } = params;
+
+  // UNSUPPORTED ROUTE (rare safety net): the search guard short-circuited before
+  // paying. Surface a clear "not supported" message and keep any prior-turn
+  // display intact (multi-turn), without inventing a recommendation.
+  const unsupported = findUnsupportedSearch(calls);
+  if (unsupported) {
+    return composeUnsupportedResponse({
+      unsupported: unsupported.marker,
+      fallbackConstraints: unsupported.constraints,
+      params
+    });
+  }
 
   let constraints: SearchConstraints | undefined;
   let flights: Flight[];
@@ -366,7 +454,7 @@ export function composeStructuredResponse(params: ComposeParams): StructuredResp
     stoppedReason
   };
 
-  const summary = buildSummary({
+  let summary = buildSummary({
     constraints,
     flightCount: flights.length,
     enrichedCount,
@@ -377,12 +465,14 @@ export function composeStructuredResponse(params: ComposeParams): StructuredResp
     reasonText
   });
 
-  // Constraints are required by the schema. If the search never echoed them and
-  // the input was unusable, we cannot proceed — surface a clear error.
+  // No search ran this turn (the model answered directly, or refused an
+  // unsupported route without searching). Don't throw — return the model's reply
+  // as the summary with placeholder constraints so the UI shows a message.
   if (!constraints) {
-    throw new Error(
-      'composeStructuredResponse: no usable search constraints (search never ran or returned no constraints)'
-    );
+    constraints = NO_SEARCH_CONSTRAINTS;
+    if (params.modelText && params.modelText.trim() !== '') {
+      summary = params.modelText.trim();
+    }
   }
 
   const response: StructuredResponse = {

@@ -217,3 +217,56 @@ describe('flight-tools adversarial (offline budget gate / routing / degradation)
     expect(badInput.status).toBe('payment_failed');
   });
 });
+
+describe('flight-tools: unsupported-route guard (pre-payment, offline)', () => {
+  // No server: the guard must short-circuit BEFORE any network/payment.
+  function offlineTools() {
+    return createFlightTools({
+      baseUrl: 'http://127.0.0.1:1', // unreachable — must never be called
+      signer: makeMockClientSigner(),
+      algorandClient: makeOfflineAlgorandClient(),
+      budgetCapMicroUsdc: 1_000_000n
+    });
+  }
+
+  it('returns a terminal ok result with 0 spend and an unsupported marker', async () => {
+    const tools = offlineTools();
+    const res = await tools.searchFlights({
+      origin: 'DEN',
+      destination: 'HND', // Tokyo — off-network
+      departureDate: '2026-07-12',
+      tripType: 'one-way',
+      maxStops: 1,
+      priorities: ['price']
+    });
+
+    expect(res.status).toBe('ok');
+    if (res.status !== 'ok') throw new Error('expected ok');
+    expect(res.paidMicroUsdc).toBe('0');
+    expect(tools.getSpentMicroUsdc()).toBe(0n);
+
+    const data = res.data as {
+      flights: unknown[];
+      unsupported?: { codes: string[]; message: string };
+    };
+    expect(data.flights).toEqual([]);
+    expect(data.unsupported?.codes).toContain('HND');
+    expect(data.unsupported?.message).toMatch(/not supported/i);
+  });
+
+  it('passes a fully-supported route through to the (real) paid path', async () => {
+    // Supported route reaches paidPost → the unreachable baseUrl makes the fetch
+    // fail, surfacing as payment_failed (NOT the ok guard sentinel). Proves the
+    // guard does not intercept supported routes.
+    const tools = offlineTools();
+    const res = await tools.searchFlights({
+      origin: 'YYZ',
+      destination: 'DUB',
+      departureDate: '2026-07-12',
+      tripType: 'one-way',
+      maxStops: 1,
+      priorities: ['price']
+    });
+    expect(res.status).toBe('payment_failed');
+  });
+});

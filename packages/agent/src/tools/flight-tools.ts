@@ -32,7 +32,11 @@
 import { wrapFetchWithPayment, x402Client } from '@x402/fetch';
 import { ExactAvmScheme } from '@x402/avm/exact/client';
 import { ALGORAND_TESTNET_CAIP2, type ClientAvmSigner } from '@x402/avm';
-import type { SearchConstraints } from '@x402-flight-scaffold/shared';
+import {
+  isSupportedAirport,
+  supportedAirportsList,
+  type SearchConstraints
+} from '@x402-flight-scaffold/shared';
 
 /**
  * The offline params source consumed by `ExactAvmScheme`. It is the algokit
@@ -225,6 +229,35 @@ export function createFlightTools(opts: FlightToolsOptions): FlightTools {
     async searchFlights(constraints: SearchConstraints): Promise<ToolResult> {
       // The server's SearchToolInput requires a searchIntentId + constraints.
       const searchIntentId = `intent_${Date.now()}_${Math.floor(Math.random() * 1e6)}`;
+
+      // Pre-payment route guard: an unsupported origin/destination would make the
+      // server's great-circle lookup fail. Short-circuit here — NO payment, NO
+      // network — and return a TERMINAL ok result (empty flights + an
+      // `unsupported` marker) so the model relays it WITHOUT retrying. This is
+      // the safety net; the system prompt already lists supported routes so the
+      // model normally never reaches here.
+      const unsupported = [constraints.origin, constraints.destination].filter(
+        (code) => !isSupportedAirport(code)
+      );
+      if (unsupported.length > 0) {
+        return {
+          status: 'ok',
+          paidMicroUsdc: '0',
+          data: {
+            searchIntentId,
+            constraints,
+            flights: [],
+            unsupported: {
+              codes: unsupported,
+              supported: supportedAirportsList(),
+              message:
+                `Route not supported: ${unsupported.join(', ')}. ` +
+                `Supported airports: ${supportedAirportsList()}.`
+            }
+          }
+        };
+      }
+
       return paidPost(`${baseUrl}/api/search`, { searchIntentId, constraints });
     },
 

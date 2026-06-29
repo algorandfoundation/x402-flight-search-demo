@@ -7,7 +7,7 @@
  * after the loop — the model is NOT asked to write the summary.
  */
 
-import { microToUsd } from '@x402-flight-scaffold/shared';
+import { microToUsd, supportedAirportsList } from '@x402-flight-scaffold/shared';
 
 export interface SystemPromptParams {
   /** HARD budget cap in atomic micro-USDC. */
@@ -67,9 +67,17 @@ export function buildSystemPrompt(params: SystemPromptParams): string {
     '  • The user just asks something answerable from what you already know: answer',
     '    directly, do NOT pay.',
     '',
+    'SUPPORTED ROUTES — this demo only covers these airports:',
+    `  ${supportedAirportsList()}.`,
+    '  Map the user\'s cities to the codes above. If a search_flights result comes',
+    '  back marked "Route not supported" (an off-network origin/destination), do',
+    '  NOT call any tool again and do NOT try other codes — simply tell the user',
+    '  that route is not supported yet and name a few supported cities. One search',
+    '  is free to attempt; retrying wastes effort and never succeeds.',
+    '',
     'SEARCH — when you call search_flights, translate the request into constraints:',
-    '  - origin / destination: resolve city names to IATA airport codes (e.g.',
-    '    Denver → DEN, Boston → BOS, New York → JFK, San Francisco → SFO).',
+    '  - origin / destination: resolve city names to the supported IATA codes above',
+    '    (e.g. Denver → DEN, Boston → BOS, Toronto → YYZ, Berlin → BER, Dublin → DUB).',
     '  - departureDate: an ISO date (YYYY-MM-DD).',
     "  - tripType: 'one-way' or 'round-trip'.",
     '  - maxStops: an integer (0 means nonstop only). Infer from the request;',

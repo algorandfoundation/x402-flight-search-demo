@@ -6,7 +6,9 @@
 import type { Request, Response } from 'express';
 import {
   SearchToolInputSchema,
-  EnrichToolInputSchema
+  EnrichToolInputSchema,
+  isSupportedAirport,
+  supportedAirportsList
 } from '@x402-flight-scaffold/shared';
 import {
   generateCandidates,
@@ -31,6 +33,21 @@ export function searchHandler(req: Request, res: Response): void {
   }
 
   const { searchIntentId, constraints } = parsed.data;
+
+  // Validate the route against the supported network BEFORE generating, so an
+  // off-network code returns a clear 400 instead of a 500 from the distance
+  // lookup. (The agent also guards this before paying; this protects any other
+  // caller and keeps the resource server honest.)
+  const badCodes = [constraints.origin, constraints.destination].filter(
+    (code) => !isSupportedAirport(code)
+  );
+  if (badCodes.length > 0) {
+    res.status(400).json({
+      error: `unsupported airport code(s): ${badCodes.join(', ')}`,
+      supported: supportedAirportsList()
+    });
+    return;
+  }
 
   const candidates = generateCandidates(constraints, { seed });
 
@@ -69,7 +86,18 @@ export function makeEnrichHandler(n: number) {
       return;
     }
 
-    const enriched = enrichOffers(offerIds, { seed });
+    // An offerId encodes its route; an off-network code would throw in the
+    // distance lookup. Convert that to a clean 400 rather than a 500.
+    let enriched;
+    try {
+      enriched = enrichOffers(offerIds, { seed });
+    } catch (err) {
+      res.status(400).json({
+        error: err instanceof Error ? err.message : 'failed to enrich offers',
+        supported: supportedAirportsList()
+      });
+      return;
+    }
     // Rank the enriched set by the USER's priorities when the client forwards
     // them (e.g. carbon-first). Only `priorities` influences scoring; falling
     // back to neutral (price-first default) when absent keeps back-compat.

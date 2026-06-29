@@ -1,28 +1,12 @@
 /**
- * Airport coordinates + great-circle distance. Pure, no I/O.
+ * Great-circle distance over the shared airport network. Pure, no I/O.
+ * Airport coordinates live in `@x402-flight-scaffold/shared` (the single source
+ * of truth shared with the agent); this module only consumes them.
  */
 
-export interface AirportInfo {
-  lat: number;
-  lon: number;
-  city: string;
-}
+import { AIRPORTS, type AirportInfo } from '@x402-flight-scaffold/shared';
 
-/** A small set of US airports with real coordinates (decimal degrees). */
-export const AIRPORTS: Record<string, AirportInfo> = {
-  DEN: { lat: 39.8617, lon: -104.6731, city: 'Denver' },
-  BOS: { lat: 42.3656, lon: -71.0096, city: 'Boston' },
-  JFK: { lat: 40.6413, lon: -73.7781, city: 'New York' },
-  LAX: { lat: 33.9416, lon: -118.4085, city: 'Los Angeles' },
-  SFO: { lat: 37.6213, lon: -122.379, city: 'San Francisco' },
-  ORD: { lat: 41.9742, lon: -87.9073, city: 'Chicago' },
-  ATL: { lat: 33.6407, lon: -84.4277, city: 'Atlanta' },
-  SEA: { lat: 47.4502, lon: -122.3088, city: 'Seattle' },
-  MIA: { lat: 25.7959, lon: -80.287, city: 'Miami' },
-  DFW: { lat: 32.8998, lon: -97.0403, city: 'Dallas-Fort Worth' },
-  EWR: { lat: 40.6895, lon: -74.1745, city: 'Newark' },
-  DCA: { lat: 38.8512, lon: -77.0402, city: 'Washington' }
-};
+export { AIRPORTS, type AirportInfo };
 
 const EARTH_RADIUS_KM = 6371;
 

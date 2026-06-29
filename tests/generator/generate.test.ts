@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { SearchConstraints } from '@x402-flight-scaffold/shared';
+import type { SearchConstraints, Flight } from '@x402-flight-scaffold/shared';
 import {
   generateCandidates,
   enrichOffers,
@@ -42,6 +42,39 @@ describe('generate: generateCandidates purity', () => {
     const a = generateCandidates(constraints, { seed: SEED });
     const c = generateCandidates(constraints, { seed: 'other-seed' });
     expect(a).not.toEqual(c);
+  });
+});
+
+describe('generate: realistic fares + airline pool', () => {
+  it('enriched fares are 2-decimal strings in a realistic range', () => {
+    const candidates = generateCandidates(constraints, { seed: SEED });
+    const enriched = enrichOffers(
+      candidates.map((c: Flight) => c.id),
+      { seed: SEED }
+    );
+    for (const f of enriched) {
+      expect(f.price).not.toBeNull();
+      // Exactly two decimal places.
+      expect(f.price!.amount).toMatch(/^\d+\.\d{2}$/);
+      const usd = Number(f.price!.amount);
+      // DEN→BOS economy one-way: plausibly tens-to-hundreds of dollars, never $8.
+      expect(usd).toBeGreaterThan(120);
+      expect(usd).toBeLessThan(900);
+    }
+  });
+
+  it('draws airlines only from the updated pool (US + Canada + Europe)', () => {
+    const allowed = new Set([
+      'United Airlines',
+      'JetBlue Airways',
+      'Air Canada',
+      'Lufthansa',
+      'Aer Lingus'
+    ]);
+    const candidates = generateCandidates(constraints, { seed: SEED });
+    for (const c of candidates) {
+      expect(allowed.has(c.airline)).toBe(true);
+    }
   });
 });
 

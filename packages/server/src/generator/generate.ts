@@ -10,7 +10,7 @@
  */
 
 import type { Flight, PriceBand, CarbonLabel, SearchConstraints } from '@x402-flight-scaffold/shared';
-import { microToUsd } from '@x402-flight-scaffold/shared';
+import { microToFixed } from '@x402-flight-scaffold/shared';
 import { haversineKm } from './geo.js';
 import { hashSeed, seededRng } from './rng.js';
 import { encodeOfferId, decodeOfferId } from './ids.js';
@@ -25,14 +25,14 @@ function resolveSeed(opts?: GenerateOpts): string {
   return opts?.seed ?? DEFAULT_SEED;
 }
 
-// Plausible airline pool. Index chosen deterministically per candidate.
+// Plausible airline pool spanning the network's regions (US + Canada + Europe).
+// Index chosen deterministically per candidate.
 const AIRLINES: Array<{ name: string; code: string }> = [
   { name: 'United Airlines', code: 'UA' },
-  { name: 'Delta Air Lines', code: 'DL' },
-  { name: 'American Airlines', code: 'AA' },
-  { name: 'Southwest Airlines', code: 'WN' },
   { name: 'JetBlue Airways', code: 'B6' },
-  { name: 'Alaska Airlines', code: 'AS' }
+  { name: 'Air Canada', code: 'AC' },
+  { name: 'Lufthansa', code: 'LH' },
+  { name: 'Aer Lingus', code: 'EI' }
 ];
 
 function pad2(n: number): string {
@@ -154,16 +154,20 @@ export function generateCandidates(
 // identical for every flight on the same route.
 const CARBON_KG_PER_KM = 0.12;
 
+// Realistic fare model: flat base (booking + taxes/fees) plus a per-km component,
+// then scaled by the price band and a per-offer jitter (in enrichOffers).
+const FARE_BASE_USD = 40;
+const FARE_PER_KM_USD = 0.085;
+
 // Relative fleet fuel-efficiency per airline (newer/denser fleets emit less per
 // seat-km). Anchors the variability to the carrier so it reads as a real signal
 // ("Alaska's newer fleet is greener") rather than pure noise. Deterministic.
 const FLEET_EFFICIENCY: Record<string, number> = {
-  'Alaska Airlines': 0.86,
+  'Aer Lingus': 0.9, // A321neo / A330 — newer, efficient
   'JetBlue Airways': 0.91,
-  'Delta Air Lines': 0.97,
-  'United Airlines': 1.0,
-  'American Airlines': 1.06,
-  'Southwest Airlines': 1.1
+  'Air Canada': 0.96,
+  'Lufthansa': 0.99,
+  'United Airlines': 1.0
 };
 
 function carbonLabel(kgCo2e: number): CarbonLabel {
@@ -186,18 +190,18 @@ export function enrichOffers(ids: string[], opts?: GenerateOpts): Flight[] {
 
     const km = haversineKm(origin, dest);
 
-    // Price (micro-USD) so it round-trips through our own parser. Build from a
-    // band-anchored base plus distance and a stable per-offer jitter.
+    // Realistic one-way economy fare: a flat booking/taxes base, a per-km
+    // distance component, a price-band multiplier, and a stable per-offer jitter
+    // (±8%). Rounded to whole cents so the amount renders at exactly 2 decimals
+    // and round-trips through usdToMicro. e.g. SFO→LAX ≈ $75–140, DEN→BOS ≈
+    // $230–420, JFK→DUB ≈ $390–720.
     const priceRng = seededRng(hashSeed(seed, 'price', id));
-    const bandFloorMicro =
-      base.priceBand === 'low'
-        ? 7_900_000n
-        : base.priceBand === 'medium'
-          ? 18_900_000n
-          : 34_900_000n;
-    const distMicro = BigInt(Math.round(km * 9_000)); // ~$9 per 1000 km
-    const jitterMicro = BigInt(Math.round(priceRng() * 6_000_000)); // up to +$6
-    const priceMicro = bandFloorMicro + distMicro + jitterMicro;
+    const bandMult =
+      base.priceBand === 'low' ? 0.8 : base.priceBand === 'medium' ? 1.0 : 1.5;
+    const jitter = 0.92 + priceRng() * 0.16; // 0.92 .. 1.08
+    const fareUsd = (FARE_BASE_USD + km * FARE_PER_KM_USD) * bandMult * jitter;
+    const cents = Math.max(1, Math.round(fareUsd * 100));
+    const priceMicro = BigInt(cents) * 10_000n; // cents → micro-USD (6 decimals)
 
     // Carbon: distance * factor * per-flight efficiency, with a stop penalty for
     // reroute + extra taxi. Efficiency = the carrier's fleet factor times a
@@ -212,7 +216,7 @@ export function enrichOffers(ids: string[], opts?: GenerateOpts): Flight[] {
     return {
       ...base,
       enriched: true,
-      price: { amount: microToUsd(priceMicro), currency: 'USD' },
+      price: { amount: microToFixed(priceMicro, 2), currency: 'USD' },
       carbon: { kgCo2e, label: carbonLabel(kgCo2e), estimated: true }
     } satisfies Flight;
   });

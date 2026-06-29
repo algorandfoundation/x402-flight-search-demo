@@ -497,3 +497,67 @@ describe('flight-agent multi-turn session (accumulation + per-turn cap top-up)',
     expect(tools.getSpentMicroUsdc()).toBe(10_000n); // only the search settled
   });
 });
+
+describe('flight-agent: unsupported route (offline, no payment)', () => {
+  it('a search for an off-network city composes a clear "not supported" answer', async () => {
+    // Unreachable baseUrl — the guard short-circuits BEFORE any network/payment.
+    const tools = createFlightTools({
+      baseUrl: 'http://127.0.0.1:1',
+      signer: makeMockClientSigner(),
+      algorandClient: makeOfflineAlgorandClient(),
+      budgetCapMicroUsdc: 1_000_000n
+    });
+
+    const events: AgentEvent[] = [];
+    const response: StructuredResponse = await runFlightAgent({
+      message: 'Find me a flight from Denver to Tokyo on July 12th.',
+      model: makeScriptedModel([
+        toolCall('call-search-1', 'search_flights', {
+          origin: 'DEN',
+          destination: 'HND',
+          departureDate: '2026-07-12',
+          tripType: 'one-way',
+          maxStops: 1,
+          priorities: ['price']
+        }),
+        finalText('Tokyo is not in the supported network.')
+      ]),
+      tools,
+      budgetCapMicroUsdc: 1_000_000n,
+      onEvent: (e) => events.push(e)
+    });
+
+    expect(() => StructuredResponseSchema.parse(response)).not.toThrow();
+    expect(response.summary).toMatch(/not supported/i);
+    expect(response.flights).toEqual([]);
+    expect(response.payment.stoppedReason).toBe('completed');
+    expect(response.payment.calls).toEqual([]); // no $0 ledger entry
+    expect(tools.getSpentMicroUsdc()).toBe(0n); // nothing paid
+  });
+});
+
+describe('flight-agent: no-search turn composes gracefully (no throw)', () => {
+  it('a direct model reply (no tool call) yields the reply as summary, not an error', async () => {
+    const tools = createFlightTools({
+      baseUrl: 'http://127.0.0.1:1',
+      signer: makeMockClientSigner(),
+      algorandClient: makeOfflineAlgorandClient(),
+      budgetCapMicroUsdc: 1_000_000n
+    });
+
+    const events: AgentEvent[] = [];
+    const response: StructuredResponse = await runFlightAgent({
+      message: 'Hello, what can you do?',
+      model: makeScriptedModel([finalText('I search flights between supported cities.')]),
+      tools,
+      budgetCapMicroUsdc: 1_000_000n,
+      onEvent: (e) => events.push(e)
+    });
+
+    expect(() => StructuredResponseSchema.parse(response)).not.toThrow();
+    expect(response.summary).toMatch(/search flights/i);
+    expect(response.flights).toEqual([]);
+    expect(events.some((e) => e.type === 'error')).toBe(false);
+    expect(events.at(-1)?.type).toBe('done');
+  });
+});

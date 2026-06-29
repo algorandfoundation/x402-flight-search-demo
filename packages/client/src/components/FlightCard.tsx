@@ -77,9 +77,7 @@ export function FlightCard({ flight, isRecommended }: FlightCardProps) {
           <span className="dur">{formatDuration(flight.durationMinutes)}</span>
           <div className="line">
             {!nonstop ? <span className="stopdot" aria-hidden="true" /> : null}
-            <span className="plane" aria-hidden="true">
-              ✈
-            </span>
+            <span className="plane" aria-hidden="true">✈</span>
           </div>
           <span className={nonstop ? 'stops nonstop' : 'stops'}>{stopsLabel(flight.stops)}</span>
         </div>

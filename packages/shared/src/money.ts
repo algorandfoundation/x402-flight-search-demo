@@ -56,3 +56,31 @@ export function microToUsd(micro: bigint): string {
 export function formatUsd(micro: bigint): string {
   return `$${microToUsd(micro)}`;
 }
+
+/**
+ * Format micro-USD as a fixed-decimal string (no "$"), default 2 places — for
+ * realistic flight FARES (e.g. 283_400_000n -> "283.40", 75_000_000n -> "75.00").
+ * Rounds half-up at the requested precision. The result still round-trips through
+ * {@link usdToMicro} (≤6 fractional digits).
+ */
+export function microToFixed(micro: bigint, decimals = 2): string {
+  if (typeof micro !== 'bigint') {
+    throw new TypeError('microToFixed: expected a bigint');
+  }
+  if (micro < 0n) {
+    throw new RangeError('microToFixed: negative amounts are not supported');
+  }
+  if (decimals < 0 || decimals > DECIMALS) {
+    throw new RangeError(`microToFixed: decimals must be 0..${DECIMALS}`);
+  }
+  // Round to the requested precision in micro-units (round half-up).
+  const unit = 10n ** BigInt(DECIMALS - decimals);
+  const rounded = ((micro + unit / 2n) / unit) * unit;
+  const whole = rounded / MICRO_PER_USD;
+  const frac = rounded % MICRO_PER_USD;
+  if (decimals === 0) {
+    return whole.toString();
+  }
+  const fracStr = frac.toString().padStart(DECIMALS, '0').slice(0, decimals);
+  return `${whole.toString()}.${fracStr}`;
+}

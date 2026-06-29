@@ -261,6 +261,10 @@ export async function runFlightAgent(
       currency,
       searchPriceMicroUsdc,
       enrichUnitPriceMicroUsdc,
+      // The model's terminal reply — used as the summary only when no search ran
+      // this turn (a direct answer / unsupported refusal), so the UI shows the
+      // model's words instead of a thrown error.
+      modelText: result.text,
       ...(session
         ? {
             session: {

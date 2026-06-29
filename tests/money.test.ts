@@ -1,5 +1,29 @@
 import { describe, expect, it } from 'vitest';
-import { usdToMicro, microToUsd, formatUsd } from '@x402-flight-scaffold/shared';
+import { usdToMicro, microToUsd, formatUsd, microToFixed } from '@x402-flight-scaffold/shared';
+
+describe('money: microToFixed (flight fares, 2dp)', () => {
+  it('always renders exactly 2 decimals (trailing zeros kept)', () => {
+    expect(microToFixed(283_400_000n)).toBe('283.40');
+    expect(microToFixed(75_000_000n)).toBe('75.00');
+    expect(microToFixed(0n)).toBe('0.00');
+  });
+
+  it('rounds half-up at the requested precision', () => {
+    expect(microToFixed(283_405_000n)).toBe('283.41'); // .405 -> .41
+    expect(microToFixed(283_404_999n)).toBe('283.40');
+  });
+
+  it('round-trips back through usdToMicro', () => {
+    const s = microToFixed(481_730_000n); // "481.73"
+    expect(s).toBe('481.73');
+    expect(usdToMicro(s)).toBe(481_730_000n);
+  });
+
+  it('rejects negatives and out-of-range precision', () => {
+    expect(() => microToFixed(-1n)).toThrow();
+    expect(() => microToFixed(1n, 7)).toThrow();
+  });
+});
 
 describe('money: usdToMicro', () => {
   it('parses $-prefixed dollar strings to micro-USDC BigInt', () => {
