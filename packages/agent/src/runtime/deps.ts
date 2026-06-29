@@ -2,7 +2,7 @@
  * Phase 7 — LIVE runtime composition root for the autonomous agent.
  *
  * Assembles the real dependencies the SSE server needs to run `runFlightAgent`
- * against the REAL Grok model, the REAL funded buyer wallet, and the REAL
+ * against the REAL Gemini model, the REAL funded buyer wallet, and the REAL
  * Algorand TestNet, talking to the already-built x402-gated resource server:
  *
  *   - model:    Gemini via `@ai-sdk/google` (env GOOGLE_GENERATIVE_AI_API_KEY + GEMINI_MODEL).

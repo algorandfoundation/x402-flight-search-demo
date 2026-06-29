@@ -1,5 +1,5 @@
 /**
- * T7.2 — MANUAL live end-to-end smoke against real Grok + real Algorand TestNet
+ * T7.2 — MANUAL live end-to-end smoke against real Gemini + real Algorand TestNet
  * + the hosted GoPlausible facilitator. This is NOT part of the offline gate
  * (`npm test`) — it spends real TestNet USDC and calls the real model.
  *

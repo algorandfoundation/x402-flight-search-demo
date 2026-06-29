@@ -4,7 +4,7 @@
  * Fully OFFLINE: a scripted MockLanguageModelV3 drives the REAL flight-tools
  * against an in-process mock-facilitator server. We capture the SSE frame
  * strings the writer emits, decode them with the SAME shared codec the browser
- * uses, and assert the decoded `AgentEvent`s and frame shape. No xai, no chain.
+ * uses, and assert the decoded `AgentEvent`s and frame shape. No live model, no chain.
  *
  * This proves the agent→browser plumbing END-TO-END at the frame level:
  *   - frames are well-formed (`data: <json>\n\n`)
@@ -223,8 +223,8 @@ function makeDeps(
       usdc: '0.32'
     }),
     meta: {
-      modelId: 'mock-grok',
-      modelChain: ['mock-grok'],
+      modelId: 'mock-model',
+      modelChain: ['mock-model'],
       resourceBaseUrl: baseUrl,
       algodServer: 'offline',
       buyerAddress: MOCK_CLIENT_ADDRESS
@@ -296,7 +296,7 @@ describe('createAgentServer (real node:http socket, offline)', () => {
     expect(res.status).toBe(200);
     const body = (await res.json()) as { ok: boolean; model: string };
     expect(body.ok).toBe(true);
-    expect(body.model).toBe('mock-grok');
+    expect(body.model).toBe('mock-model');
   });
 
   it('multi-turn: same sessionId accumulates enriched offers + cumulative spend', async () => {
