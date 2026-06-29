@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Flight, SearchConstraints } from '@x402-flight-scaffold/shared';
+import { usdToMicro } from '@x402-flight-scaffold/shared';
 import {
   generateCandidates,
   enrichOffers,
@@ -54,6 +55,37 @@ describe('score: scoreFlights', () => {
     const a = scoreFlights(input, constraints).map((f) => f.score);
     const b = scoreFlights(input, constraints).map((f) => f.score);
     expect(a).toEqual(b);
+  });
+});
+
+describe('score: directional priorities (e.g. "most expensive")', () => {
+  const priceUsd = (f: Flight): number => Number(usdToMicro(f.price!.amount));
+
+  it("price_desc recommends the MOST expensive; price recommends the cheapest", () => {
+    const enriched = buildEnriched();
+    const prices = enriched.map(priceUsd);
+
+    const asc = pickRecommendation(enriched, { ...constraints, priorities: ['price'] });
+    const desc = pickRecommendation(enriched, { ...constraints, priorities: ['price_desc'] });
+
+    expect(priceUsd(enriched.find((f) => f.id === asc.flightId)!)).toBe(Math.min(...prices));
+    expect(priceUsd(enriched.find((f) => f.id === desc.flightId)!)).toBe(Math.max(...prices));
+    expect(asc.flightId).not.toBe(desc.flightId);
+  });
+
+  it("the most-expensive pick's explanation reflects the direction, not 'cheap'", () => {
+    const scored = scoreFlights(buildEnriched(), { ...constraints, priorities: ['price_desc'] });
+    const dearest = scored.reduce((a, b) => (priceUsd(b) > priceUsd(a) ? b : a));
+    expect(dearest.score).toBe(100); // top by the sole desc-price criterion
+    expect(dearest.explanation).toMatch(/price \(highest\)/);
+  });
+
+  it("the 'most_expensive' alias works too", () => {
+    const enriched = buildEnriched();
+    const rec = pickRecommendation(enriched, { ...constraints, priorities: ['most_expensive'] });
+    expect(priceUsd(enriched.find((f) => f.id === rec.flightId)!)).toBe(
+      Math.max(...enriched.map(priceUsd))
+    );
   });
 });
 

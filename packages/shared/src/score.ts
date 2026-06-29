@@ -20,6 +20,57 @@ type Criterion = 'carbon' | 'price' | 'departure_time' | 'stops';
 
 const KNOWN_CRITERIA: Criterion[] = ['carbon', 'price', 'departure_time', 'stops'];
 
+/** A criterion plus the direction the user prefers (`desc` = higher is better). */
+interface DirectedCriterion {
+  c: Criterion;
+  /** When true, HIGHER raw values score better (e.g. "most expensive" = price desc). */
+  desc: boolean;
+}
+
+/**
+ * Natural-language priority aliases → a directed criterion. Lets the agent express
+ * "most expensive" / "latest" without inventing a parser. The generic `<criterion>_desc`
+ * / `<criterion>_asc` suffix (handled in parseCriterion) covers everything else.
+ */
+const CRITERION_ALIASES: Record<string, DirectedCriterion> = {
+  // price
+  cheapest: { c: 'price', desc: false },
+  cheap: { c: 'price', desc: false },
+  lowest_price: { c: 'price', desc: false },
+  expensive: { c: 'price', desc: true },
+  most_expensive: { c: 'price', desc: true },
+  highest_price: { c: 'price', desc: true },
+  premium: { c: 'price', desc: true },
+  // departure time
+  earliest: { c: 'departure_time', desc: false },
+  latest: { c: 'departure_time', desc: true },
+  // stops
+  nonstop: { c: 'stops', desc: false },
+  fewest_stops: { c: 'stops', desc: false },
+  // carbon
+  greenest: { c: 'carbon', desc: false },
+  low_carbon: { c: 'carbon', desc: false }
+};
+
+/**
+ * Parse one priority string into a directed criterion, or null if unrecognized.
+ * Accepts a known criterion (ascending/lower-is-better by default), an alias from
+ * the table above, or a `<criterion>_desc` / `<criterion>_asc` suffix.
+ */
+function parseCriterion(raw: string): DirectedCriterion | null {
+  const p = raw.trim().toLowerCase();
+  if (p in CRITERION_ALIASES) return CRITERION_ALIASES[p];
+  let desc = false;
+  let base = p;
+  if (p.endsWith('_desc')) {
+    desc = true;
+    base = p.slice(0, -'_desc'.length);
+  } else if (p.endsWith('_asc')) {
+    base = p.slice(0, -'_asc'.length);
+  }
+  return KNOWN_CRITERIA.includes(base as Criterion) ? { c: base as Criterion, desc } : null;
+}
+
 const PRICE_BAND_PROXY: Record<PriceBand, number> = {
   low: 1,
   medium: 2,
@@ -31,10 +82,15 @@ function departureMinutes(time: string): number {
   return h * 60 + m;
 }
 
-/** Lower raw value is better; map across [min,max] to [1,0] goodness. */
-function lowerIsBetter(value: number, min: number, max: number): number {
+/**
+ * Map a raw value across [min,max] to a [0,1] "goodness". `desc=false` (default)
+ * means lower-is-better; `desc=true` means higher-is-better ("most expensive",
+ * "latest"). When all values are equal, every option is equally good (1).
+ */
+function directedGoodness(value: number, min: number, max: number, desc: boolean): number {
   if (max <= min) return 1;
-  return 1 - (value - min) / (max - min);
+  const frac = (value - min) / (max - min); // 0 at min … 1 at max
+  return desc ? frac : 1 - frac;
 }
 
 /** Cost proxy for price: confirmed micro-USD when enriched, else band proxy. */
@@ -59,24 +115,28 @@ function carbonCost(f: Flight): number {
  * Build the ordered, weighted list of active criteria. Earlier priorities get
  * higher weight (geometric falloff). Unknown priority strings are ignored.
  */
-function weightedCriteria(constraints: SearchConstraints): Array<{ c: Criterion; w: number }> {
+function weightedCriteria(
+  constraints: SearchConstraints
+): Array<{ c: Criterion; w: number; desc: boolean }> {
   const seen = new Set<Criterion>();
-  const ordered: Criterion[] = [];
+  const ordered: DirectedCriterion[] = [];
   for (const p of constraints.priorities) {
-    const c = p as Criterion;
-    if (KNOWN_CRITERIA.includes(c) && !seen.has(c)) {
-      seen.add(c);
-      ordered.push(c);
+    const parsed = parseCriterion(p);
+    if (parsed && !seen.has(parsed.c)) {
+      seen.add(parsed.c);
+      ordered.push(parsed);
     }
   }
   // Fall back to a sensible default ordering if none were recognized.
   if (ordered.length === 0) {
-    ordered.push('price', 'departure_time', 'stops', 'carbon');
+    for (const c of ['price', 'departure_time', 'stops', 'carbon'] as Criterion[]) {
+      ordered.push({ c, desc: false });
+    }
   }
   // Geometric weights: 1, 0.5, 0.25, ... earlier priorities dominate.
   const weights = ordered.map((_, i) => 1 / 2 ** i);
   const total = weights.reduce((a, b) => a + b, 0);
-  return ordered.map((c, i) => ({ c, w: weights[i] / total }));
+  return ordered.map((dc, i) => ({ c: dc.c, w: weights[i] / total, desc: dc.desc }));
 }
 
 function range(values: number[]): { min: number; max: number } {
@@ -109,17 +169,27 @@ export function scoreFlights(flights: Flight[], constraints: SearchConstraints):
     .map((f) => f.carbon!.kgCo2e);
   const lowestEnrichedCarbon = enrichedCarbons.length ? Math.min(...enrichedCarbons) : null;
 
+  const rawByCriterion: Record<Criterion, number[]> = {
+    price: priceCosts,
+    carbon: carbonCosts,
+    departure_time: depMins,
+    stops: stopCounts
+  };
+  const rangeByCriterion: Record<Criterion, { min: number; max: number }> = {
+    price: priceR,
+    carbon: carbonR,
+    departure_time: depR,
+    stops: stopR
+  };
+
   return flights.map((f, i) => {
-    const goodness: Record<Criterion, number> = {
-      price: lowerIsBetter(priceCosts[i], priceR.min, priceR.max),
-      carbon: lowerIsBetter(carbonCosts[i], carbonR.min, carbonR.max),
-      departure_time: lowerIsBetter(depMins[i], depR.min, depR.max),
-      stops: lowerIsBetter(stopCounts[i], stopR.min, stopR.max)
-    };
+    // Goodness per ACTIVE criterion, honoring each one's preferred direction.
+    const goodness = (dc: { c: Criterion; desc: boolean }): number =>
+      directedGoodness(rawByCriterion[dc.c][i], rangeByCriterion[dc.c].min, rangeByCriterion[dc.c].max, dc.desc);
 
     let acc = 0;
-    for (const { c, w } of criteria) {
-      acc += goodness[c] * w;
+    for (const dc of criteria) {
+      acc += goodness(dc) * dc.w;
     }
     const score = Math.round(acc * 100);
 
@@ -135,7 +205,8 @@ export function scoreFlights(flights: Flight[], constraints: SearchConstraints):
       badges.push('lower_carbon');
     }
 
-    const explanation = buildExplanation(f, criteria, goodness, badges);
+    const topDc = criteria[0] ?? { c: 'price' as Criterion, w: 1, desc: false };
+    const explanation = buildExplanation(f, topDc, goodness(topDc), badges);
 
     return { ...f, score, badges, explanation } satisfies Flight;
   });
@@ -143,11 +214,10 @@ export function scoreFlights(flights: Flight[], constraints: SearchConstraints):
 
 function buildExplanation(
   f: Flight,
-  criteria: Array<{ c: Criterion; w: number }>,
-  goodness: Record<Criterion, number>,
+  top: { c: Criterion; desc: boolean },
+  topGoodness: number,
   badges: string[]
 ): string {
-  const top = criteria[0]?.c ?? 'price';
   const phrase: Record<Criterion, string> = {
     price: f.enriched && f.price ? `priced at $${f.price.amount}` : `${f.priceBand} price band`,
     carbon:
@@ -155,9 +225,16 @@ function buildExplanation(
     departure_time: `departs ${f.departureTime}`,
     stops: f.stops === 0 ? 'nonstop' : `${f.stops} stop`
   };
-  const lead = goodness[top] >= 0.66 ? 'Strong on' : goodness[top] >= 0.33 ? 'Decent on' : 'Weaker on';
+  // Direction-aware label so a "most expensive" pick is not described as cheap.
+  const label: Record<Criterion, string> = {
+    price: top.desc ? 'price (highest)' : 'price',
+    carbon: top.desc ? 'carbon (highest)' : 'carbon',
+    departure_time: top.desc ? 'latest departure' : 'departure time',
+    stops: top.desc ? 'most stops' : 'stops'
+  };
+  const lead = topGoodness >= 0.66 ? 'Strong on' : topGoodness >= 0.33 ? 'Decent on' : 'Weaker on';
   const badgeNote = badges.length ? ` (${badges.join(', ')})` : '';
-  return `${lead} ${top.replace('_', ' ')}: ${phrase[top]}${badgeNote}.`;
+  return `${lead} ${label[top.c]}: ${phrase[top.c]}${badgeNote}.`;
 }
 
 /**

@@ -224,6 +224,7 @@ function makeDeps(
     }),
     meta: {
       modelId: 'mock-grok',
+      modelChain: ['mock-grok'],
       resourceBaseUrl: baseUrl,
       algodServer: 'offline',
       buyerAddress: MOCK_CLIENT_ADDRESS
