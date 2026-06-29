@@ -186,6 +186,11 @@ export async function runFlightAgent(
   try {
     const result = await generateText({
       model,
+      // The injected model owns retry/fallback (the live model is a cheapest-
+      // available fallback pool — see runtime/fallback-model.ts). Disable the
+      // SDK's own backoff so a 429 fails fast through the pool instead of the
+      // SDK re-running this whole loop up to 2× with multi-second delays.
+      maxRetries: 0,
       tools: {
         [SEARCH_TOOL]: wrappers.search_flights,
         [ENRICH_TOOL]: wrappers.enrich_offers

@@ -21,11 +21,29 @@
 
 import { createGoogleGenerativeAI } from '@ai-sdk/google';
 import type { LanguageModel } from 'ai';
+import type { LanguageModelV3 } from '@ai-sdk/provider';
 import { AlgorandClient } from '@algorandfoundation/algokit-utils';
 import algosdk from 'algosdk';
 import { toClientAvmSigner, type ClientAvmSigner } from '@x402/avm';
 import { usdToMicro, microToUsd } from '@x402-flight-scaffold/shared';
 import { createFlightTools, type FlightTools } from '../tools/index.js';
+import { createFallbackModel } from './fallback-model.js';
+
+/**
+ * Default fallback pool, ordered CHEAPEST → priciest (USD per 1M tokens, all
+ * free-tier eligible as of 2026-06): gemini-2.5-flash-lite ($0.10/$0.40) →
+ * gemini-3.1-flash-lite ($0.25/$1.50) → gemini-2.5-flash ($0.30/$2.50) →
+ * gemini-3-flash-preview ($0.50/$3.00). Each model has its OWN free-tier quota bucket,
+ * so falling across the pool gives far more aggregate headroom when one model is
+ * oversubscribed (HTTP 429). Used when GEMINI_FALLBACK_MODELS is unset; set it to
+ * an empty string to disable fallback (single GEMINI_MODEL only).
+ */
+const DEFAULT_FALLBACK_MODEL_IDS = [
+  'gemini-2.5-flash-lite',
+  'gemini-3.1-flash-lite',
+  'gemini-2.5-flash',
+  'gemini-3-flash-preview'
+];
 
 /** Live buyer-wallet balance snapshot for the UI's always-on balance display. */
 export interface AgentBalance {
@@ -52,6 +70,8 @@ export interface AgentRuntimeConfig {
   /** Display-only metadata for startup logging. */
   meta: {
     modelId: string;
+    /** Full fallback pool, cheapest-first (primary === modelId === [0]). */
+    modelChain: string[];
     resourceBaseUrl: string;
     algodServer: string;
     buyerAddress: string;
@@ -119,6 +139,17 @@ export function buildLiveAgentDeps(opts: BuildDepsOptions = {}): AgentRuntimeCon
   const modelId = env.GEMINI_MODEL?.trim() || 'gemini-2.5-flash';
   const privateKey = requireEnv(env, 'AVM_PRIVATE_KEY');
 
+  // Fallback pool: the primary GEMINI_MODEL first, then GEMINI_FALLBACK_MODELS
+  // (or the cheapest-first default if that env is unset). Deduped, primary kept
+  // first. An explicit empty GEMINI_FALLBACK_MODELS disables fallback.
+  const fallbackIds =
+    env.GEMINI_FALLBACK_MODELS == null
+      ? DEFAULT_FALLBACK_MODEL_IDS
+      : env.GEMINI_FALLBACK_MODELS.split(',')
+          .map((s) => s.trim())
+          .filter(Boolean);
+  const chainIds = [...new Set([modelId, ...fallbackIds])];
+
   const resourceBaseUrl = env.RESOURCE_SERVER_URL?.trim() || 'http://localhost:8787';
   const algodUrl = env.ALGOD_TESTNET_URL?.trim() || 'https://testnet-api.algonode.cloud';
   const algodToken = env.ALGOD_TESTNET_TOKEN?.trim() || '';
@@ -131,7 +162,28 @@ export function buildLiveAgentDeps(opts: BuildDepsOptions = {}): AgentRuntimeCon
   // Optional per-call max-price guard (atomic micro-USDC). Unset = no per-call cap.
   const perCallMaxMicroUsdc = capMicroOptional(env.PER_CALL_MAX_MICRO_USDC);
 
-  const model = createGoogleGenerativeAI({ apiKey })(modelId);
+  const google = createGoogleGenerativeAI({ apiKey });
+  // The Google provider (@ai-sdk/google@3.x) emits LanguageModelV3.
+  const builtModels = chainIds.map((id) => google(id) as unknown as LanguageModelV3);
+  const model: LanguageModel =
+    builtModels.length > 1
+      ? createFallbackModel(builtModels, {
+          onAttempt: (a) => {
+            // Log only the interesting transitions: a fallback firing, or a
+            // non-primary model serving the call — so the live demo shows
+            // "cheapest available" working, not just an absence of errors.
+            if (!a.ok) {
+              console.warn(
+                `[agent] model ${a.modelId} (#${a.index}) failed${
+                  a.fellBack ? ' (already a fallback)' : ''
+                } — falling through`
+              );
+            } else if (a.fellBack) {
+              console.warn(`[agent] model ${a.modelId} (#${a.index}) served the call (fallback)`);
+            }
+          }
+        })
+      : builtModels[0];
   const signer: ClientAvmSigner = toClientAvmSigner(privateKey);
   const algorandClient = algorandClientFromUrl(algodUrl, algodToken);
 
@@ -160,6 +212,7 @@ export function buildLiveAgentDeps(opts: BuildDepsOptions = {}): AgentRuntimeCon
     getBuyerBalance,
     meta: {
       modelId,
+      modelChain: chainIds,
       resourceBaseUrl,
       algodServer: new URL(algodUrl).host,
       buyerAddress: signer.address

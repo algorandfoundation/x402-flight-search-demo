@@ -37,6 +37,11 @@ async function main(): Promise<void> {
     console.log(
       `Agent SSE server listening on http://localhost:${port}${STREAM_PATH}\n` +
         `  model:    ${deps.meta.modelId}\n` +
+        `  fallback: ${
+          deps.meta.modelChain.length > 1
+            ? deps.meta.modelChain.slice(1).join(' → ')
+            : '(none)'
+        }\n` +
         `  resource: ${deps.meta.resourceBaseUrl}\n` +
         `  algod:    ${deps.meta.algodServer}\n` +
         `  buyer:    ${deps.meta.buyerAddress}\n` +

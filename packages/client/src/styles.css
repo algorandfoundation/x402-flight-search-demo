@@ -534,6 +534,8 @@ body {
 .card.rec {
   border-color: var(--teal);
   box-shadow: 0 0 0 1px var(--teal), 0 16px 40px -26px rgba(93, 228, 199, 0.5);
+  overflow: visible;
+  margin-top: 0.55rem;
 }
 .card.candidate {
   border-style: dashed;
@@ -600,6 +602,7 @@ body {
   top: 0;
   right: 1.1rem;
   transform: translateY(-50%);
+  z-index: 1;
   background: var(--teal);
   color: #07110e;
   font-size: 0.68rem;
