@@ -89,6 +89,152 @@ describe('score: directional priorities (e.g. "most expensive")', () => {
   });
 });
 
+/**
+ * CHARACTERIZATION of buildExplanation's user-facing text (the `explanation`
+ * field of a scored Flight). buildExplanation is internal, so we pin its output
+ * through scoreFlights on hand-built, RNG-free fixtures. This locks the exact
+ * demo-facing phrasing across every criterion × direction × enriched-state, the
+ * three lead bands (Strong/Decent/Weaker), and badge presence — coverage the
+ * rest of the suite does not assert. Refactors that consolidate the phrase/label
+ * maps must keep these strings byte-identical.
+ */
+describe('score: buildExplanation text (characterization)', () => {
+  function mk(over: Partial<Flight>): Flight {
+    return {
+      id: 'opt_x',
+      airline: 'UA',
+      flightNumbers: ['UA1'],
+      departureAirport: 'DEN',
+      arrivalAirport: 'BOS',
+      departureTime: '09:00',
+      arrivalTime: '12:00',
+      durationMinutes: 180,
+      stops: 1,
+      priceBand: 'medium',
+      enriched: false,
+      price: null,
+      carbon: null,
+      score: 0,
+      badges: [],
+      explanation: '',
+      ...over
+    };
+  }
+  const byId = (set: Flight[], id: string): Flight => set.find((f) => f.id === id)!;
+  const score = (flights: Flight[], priorities: string[]): Flight[] =>
+    scoreFlights(flights, { ...constraints, priorities });
+
+  it('price (ascending, enriched) across the three lead bands + badges', () => {
+    const set = score(
+      [
+        mk({ id: 'a', enriched: true, price: { amount: '100', currency: 'USD' }, carbon: { kgCo2e: 200, label: 'low', estimated: true }, departureTime: '08:00' }),
+        mk({ id: 'b', enriched: true, price: { amount: '200', currency: 'USD' }, carbon: { kgCo2e: 210, label: 'low', estimated: true }, departureTime: '09:00' }),
+        mk({ id: 'c', enriched: true, price: { amount: '300', currency: 'USD' }, carbon: { kgCo2e: 220, label: 'low', estimated: true }, departureTime: '10:00' })
+      ],
+      ['price']
+    );
+    expect(byId(set, 'a').explanation).toBe('Strong on price: priced at $100 (earliest, lower_carbon).');
+    expect(byId(set, 'b').explanation).toBe('Decent on price: priced at $200.');
+    expect(byId(set, 'c').explanation).toBe('Weaker on price: priced at $300.');
+  });
+
+  it('price (descending, enriched) → "price (highest)"', () => {
+    const set = score(
+      [
+        mk({ id: 'hi', enriched: true, price: { amount: '300', currency: 'USD' }, carbon: { kgCo2e: 500, label: 'high', estimated: true }, departureTime: '10:00' }),
+        mk({ id: 'lo', enriched: true, price: { amount: '100', currency: 'USD' }, carbon: { kgCo2e: 100, label: 'low', estimated: true }, departureTime: '08:00' })
+      ],
+      ['price_desc']
+    );
+    expect(byId(set, 'hi').explanation).toBe('Strong on price (highest): priced at $300.');
+  });
+
+  it('price (ascending, NOT enriched) → "<band> price band"', () => {
+    const set = score(
+      [
+        mk({ id: 'lo', priceBand: 'low', departureTime: '10:00' }),
+        mk({ id: 'hi', priceBand: 'high', departureTime: '08:00' })
+      ],
+      ['price']
+    );
+    expect(byId(set, 'lo').explanation).toBe('Strong on price: low price band.');
+  });
+
+  it('carbon (ascending, enriched) → "~N kg CO2e" + lower_carbon badge', () => {
+    const set = score(
+      [
+        mk({ id: 'lc', enriched: true, price: { amount: '100', currency: 'USD' }, carbon: { kgCo2e: 100, label: 'low', estimated: true }, departureTime: '10:00' }),
+        mk({ id: 'hc', enriched: true, price: { amount: '100', currency: 'USD' }, carbon: { kgCo2e: 500, label: 'high', estimated: true }, departureTime: '08:00' })
+      ],
+      ['carbon']
+    );
+    expect(byId(set, 'lc').explanation).toBe('Strong on carbon: ~100 kg CO2e (lower_carbon).');
+  });
+
+  it('carbon (ascending, NOT enriched) → direct vs connecting routing', () => {
+    const set = score(
+      [
+        mk({ id: 'd', stops: 0, durationMinutes: 180, departureTime: '10:00' }),
+        mk({ id: 'c', stops: 1, durationMinutes: 300, departureTime: '08:00' })
+      ],
+      ['carbon']
+    );
+    expect(byId(set, 'd').explanation).toBe('Strong on carbon: direct routing (nonstop).');
+    expect(byId(set, 'c').explanation).toBe('Weaker on carbon: connecting routing (earliest).');
+  });
+
+  it('carbon (descending) → "carbon (highest)"', () => {
+    const set = score(
+      [
+        mk({ id: 'hc', enriched: true, price: { amount: '100', currency: 'USD' }, carbon: { kgCo2e: 500, label: 'high', estimated: true }, departureTime: '10:00' }),
+        mk({ id: 'lc', enriched: true, price: { amount: '100', currency: 'USD' }, carbon: { kgCo2e: 100, label: 'low', estimated: true }, departureTime: '08:00' })
+      ],
+      ['carbon_desc']
+    );
+    expect(byId(set, 'hc').explanation).toBe('Strong on carbon (highest): ~500 kg CO2e.');
+  });
+
+  it('departure_time ascending vs descending labels + "departs HH:MM"', () => {
+    const asc = score(
+      [
+        mk({ id: 'early', departureTime: '06:00' }),
+        mk({ id: 'late', departureTime: '12:00' })
+      ],
+      ['departure_time']
+    );
+    expect(byId(asc, 'early').explanation).toBe('Strong on departure time: departs 06:00 (earliest).');
+
+    const desc = score(
+      [
+        mk({ id: 'late', departureTime: '12:00' }),
+        mk({ id: 'early', departureTime: '06:00' })
+      ],
+      ['departure_time_desc']
+    );
+    expect(byId(desc, 'late').explanation).toBe('Strong on latest departure: departs 12:00.');
+  });
+
+  it('stops ascending ("nonstop") vs descending ("most stops" / "N stop")', () => {
+    const asc = score(
+      [
+        mk({ id: 'ns', stops: 0, departureTime: '10:00' }),
+        mk({ id: 'os', stops: 2, departureTime: '08:00' })
+      ],
+      ['stops']
+    );
+    expect(byId(asc, 'ns').explanation).toBe('Strong on stops: nonstop (nonstop).');
+
+    const desc = score(
+      [
+        mk({ id: 'most', stops: 2, departureTime: '10:00' }),
+        mk({ id: 'few', stops: 0, departureTime: '08:00' })
+      ],
+      ['stops_desc']
+    );
+    expect(byId(desc, 'most').explanation).toBe('Strong on most stops: 2 stop.');
+  });
+});
+
 describe('score: pickRecommendation', () => {
   it('returns a {flightId, reason} whose flightId is in the input and has the max score', () => {
     const scored = scoreFlights(buildEnriched(), constraints);

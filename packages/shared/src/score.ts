@@ -212,29 +212,45 @@ export function scoreFlights(flights: Flight[], constraints: SearchConstraints):
   });
 }
 
+/**
+ * How each criterion is presented in an explanation: a direction-aware LABEL
+ * (asc vs desc, so a "most expensive" pick is never described as cheap) and a
+ * function that PHRASES this flight's value for the criterion. One table keyed
+ * by criterion — replaces the two parallel Records that had to be kept in sync.
+ */
+const CRITERION_PRESENTATION: Record<
+  Criterion,
+  { label: { asc: string; desc: string }; phrase: (f: Flight) => string }
+> = {
+  price: {
+    label: { asc: 'price', desc: 'price (highest)' },
+    phrase: (f) => (f.enriched && f.price ? `priced at $${f.price.amount}` : `${f.priceBand} price band`)
+  },
+  carbon: {
+    label: { asc: 'carbon', desc: 'carbon (highest)' },
+    phrase: (f) =>
+      f.enriched && f.carbon ? `~${f.carbon.kgCo2e} kg CO2e` : `${f.stops === 0 ? 'direct' : 'connecting'} routing`
+  },
+  departure_time: {
+    label: { asc: 'departure time', desc: 'latest departure' },
+    phrase: (f) => `departs ${f.departureTime}`
+  },
+  stops: {
+    label: { asc: 'stops', desc: 'most stops' },
+    phrase: (f) => (f.stops === 0 ? 'nonstop' : `${f.stops} stop`)
+  }
+};
+
 function buildExplanation(
   f: Flight,
   top: { c: Criterion; desc: boolean },
   topGoodness: number,
   badges: string[]
 ): string {
-  const phrase: Record<Criterion, string> = {
-    price: f.enriched && f.price ? `priced at $${f.price.amount}` : `${f.priceBand} price band`,
-    carbon:
-      f.enriched && f.carbon ? `~${f.carbon.kgCo2e} kg CO2e` : `${f.stops === 0 ? 'direct' : 'connecting'} routing`,
-    departure_time: `departs ${f.departureTime}`,
-    stops: f.stops === 0 ? 'nonstop' : `${f.stops} stop`
-  };
-  // Direction-aware label so a "most expensive" pick is not described as cheap.
-  const label: Record<Criterion, string> = {
-    price: top.desc ? 'price (highest)' : 'price',
-    carbon: top.desc ? 'carbon (highest)' : 'carbon',
-    departure_time: top.desc ? 'latest departure' : 'departure time',
-    stops: top.desc ? 'most stops' : 'stops'
-  };
+  const { label, phrase } = CRITERION_PRESENTATION[top.c];
   const lead = topGoodness >= 0.66 ? 'Strong on' : topGoodness >= 0.33 ? 'Decent on' : 'Weaker on';
   const badgeNote = badges.length ? ` (${badges.join(', ')})` : '';
-  return `${lead} ${label[top.c]}: ${phrase[top.c]}${badgeNote}.`;
+  return `${lead} ${top.desc ? label.desc : label.asc}: ${phrase(f)}${badgeNote}.`;
 }
 
 /**
