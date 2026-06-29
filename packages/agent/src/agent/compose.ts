@@ -465,14 +465,17 @@ export function composeStructuredResponse(params: ComposeParams): StructuredResp
     reasonText
   });
 
-  // No search ran this turn (the model answered directly, or refused an
-  // unsupported route without searching). Don't throw — return the model's reply
-  // as the summary with placeholder constraints so the UI shows a message.
+  // No search ran this turn (the model answered directly, refused an unsupported
+  // route, or failed to emit a usable search call). Don't throw — return the
+  // model's reply as the summary, or a clear retry hint if it said nothing, with
+  // placeholder constraints so the UI shows a message instead of "0 options".
   if (!constraints) {
     constraints = NO_SEARCH_CONSTRAINTS;
-    if (params.modelText && params.modelText.trim() !== '') {
-      summary = params.modelText.trim();
-    }
+    summary =
+      params.modelText && params.modelText.trim() !== ''
+        ? params.modelText.trim()
+        : "I couldn't complete a flight search for that request. Please try again with " +
+          'a clear origin, destination, and date (e.g. "Toronto to Dublin on the 6th, cheapest").';
   }
 
   const response: StructuredResponse = {

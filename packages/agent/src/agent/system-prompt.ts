@@ -18,6 +18,10 @@ export interface SystemPromptParams {
   enrichUnitPriceMicroUsdc: bigint;
   /** Currency label for guidance text (display only). */
   currency: string;
+  /** Today's date as ISO YYYY-MM-DD, so the model resolves relative dates ("the
+   *  6th", "next Friday") to the correct YEAR. Defaults to the current UTC date.
+   *  Tests pass a fixed value for determinism. */
+  todayISO?: string;
 }
 
 /**
@@ -37,9 +41,14 @@ export function buildSystemPrompt(params: SystemPromptParams): string {
   const cap = microToUsd(budgetCapMicroUsdc);
   const searchPrice = microToUsd(searchPriceMicroUsdc);
   const enrichUnit = microToUsd(enrichUnitPriceMicroUsdc);
+  const today = params.todayISO ?? new Date().toISOString().slice(0, 10);
 
   return [
     'You are an autonomous flight-search agent operating under a hard payment budget.',
+    `Today's date is ${today}. When the user gives a relative or partial date (e.g.`,
+    '"the 6th", "next Friday", "August 3rd"), resolve it to the SOONEST matching',
+    'FUTURE date and output departureDate as an absolute YYYY-MM-DD with the correct',
+    'year — never a past date.',
     'You have two paid tools. Spending is capped; the system enforces the cap and',
     'will refuse any call that would exceed it — plan within the allowance.',
     '',
