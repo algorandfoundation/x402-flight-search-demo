@@ -1,18 +1,20 @@
 /**
- * Per-search offer cache. Duffel prices offers in one call, but the demo splits
- * payment into a cheap /search and an expensive /enrich. So search caches the
- * full (enriched) offers under its `searchIntentId`; enrich is a local lookup —
- * no second upstream call, no double Duffel cost.
+ * Offer cache bridging the cheap /search and expensive /enrich calls. Duffel
+ * prices offers in one call, so search caches the full (enriched) offers; enrich
+ * is a local lookup — no second upstream call, no double Duffel cost.
  *
- * Scoped by searchIntentId so two searches for the same route/date don't collide
- * on offer ids. In-memory only: a server restart (or TTL/expiry/eviction) makes
- * enrich a clean cache miss → the provider raises an "offers expired" error that
- * the handler turns into a 409. The clock is injectable for deterministic tests.
+ * Keyed by OFFER ID, not searchIntentId: Duffel offer ids (`off_…`) are globally
+ * unique, and — critically — the agent generates a fresh searchIntentId for each
+ * tool call, so search and enrich never share one. Keying by offer id makes
+ * enrich independent of that (mirroring the mock, which needs only the id).
+ *
+ * In-memory only: a restart, TTL expiry, or eviction makes enrich a clean miss
+ * → the provider raises "offers expired" → 409. Clock is injectable for tests.
  */
 
 import type { Flight } from '@x402-flight-scaffold/shared';
 
-export interface SearchCacheOpts {
+export interface OfferCacheOpts {
   ttlMs?: number;
   maxEntries?: number;
   now?: () => number;
@@ -20,49 +22,49 @@ export interface SearchCacheOpts {
 
 interface Entry {
   expiresAt: number;
-  byId: Map<string, Flight>;
+  flight: Flight;
 }
 
 const DEFAULT_TTL_MS = 10 * 60_000; // 10 minutes
-const DEFAULT_MAX_ENTRIES = 500;
+const DEFAULT_MAX_ENTRIES = 2000;
 
-export class SearchCache {
+export class OfferCache {
   private readonly store = new Map<string, Entry>();
   private readonly ttlMs: number;
   private readonly maxEntries: number;
   private readonly now: () => number;
 
-  constructor(opts: SearchCacheOpts = {}) {
+  constructor(opts: OfferCacheOpts = {}) {
     this.ttlMs = opts.ttlMs ?? DEFAULT_TTL_MS;
     this.maxEntries = opts.maxEntries ?? DEFAULT_MAX_ENTRIES;
     this.now = opts.now ?? Date.now;
   }
 
   /**
-   * Cache a search's offers. `offerExpiresAtMs` (the earliest Duffel
-   * `expires_at`) caps the TTL so we never serve an offer Duffel has expired.
+   * Cache a batch of enriched offers. `expiresAtById` (each offer's Duffel
+   * `expires_at`, ms) caps that offer's TTL so we never serve one Duffel expired.
    */
-  set(searchIntentId: string, flights: Flight[], offerExpiresAtMs?: number): void {
-    const expiresAt =
-      offerExpiresAtMs != null
-        ? Math.min(this.now() + this.ttlMs, offerExpiresAtMs)
-        : this.now() + this.ttlMs;
-    const byId = new Map(flights.map((f) => [f.id, f]));
-    // Re-insert at the tail so eviction order is insertion-recency.
-    this.store.delete(searchIntentId);
-    this.store.set(searchIntentId, { expiresAt, byId });
+  set(flights: Flight[], expiresAtById?: Map<string, number>): void {
+    const base = this.now() + this.ttlMs;
+    for (const flight of flights) {
+      const offerExp = expiresAtById?.get(flight.id);
+      const expiresAt = offerExp != null ? Math.min(base, offerExp) : base;
+      // Re-insert at the tail so eviction order is insertion-recency.
+      this.store.delete(flight.id);
+      this.store.set(flight.id, { expiresAt, flight });
+    }
     this.evictIfNeeded();
   }
 
-  /** Look up one cached offer. Returns undefined on unknown/expired entries. */
-  get(searchIntentId: string, offerId: string): Flight | undefined {
-    const entry = this.store.get(searchIntentId);
+  /** Look up one cached offer. Returns undefined on unknown/expired ids. */
+  get(offerId: string): Flight | undefined {
+    const entry = this.store.get(offerId);
     if (!entry) return undefined;
     if (entry.expiresAt <= this.now()) {
-      this.store.delete(searchIntentId);
+      this.store.delete(offerId);
       return undefined;
     }
-    return entry.byId.get(offerId);
+    return entry.flight;
   }
 
   private evictIfNeeded(): void {

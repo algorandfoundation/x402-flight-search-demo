@@ -8,9 +8,10 @@
  *
  * `search` returns the CHEAP view (price/carbon null, enriched=false, but a
  * meaningful priceBand). `enrich` returns the same offers with price + carbon
- * populated. `searchIntentId` ties an enrich call back to its originating search
- * — the mock ignores it (it re-derives offers from the id), but a live provider
- * uses it to look up the offers it cached at search time.
+ * populated. `searchIntentId` is passed for context/logging but is NOT used to
+ * correlate enrich with search: the agent generates a fresh id per tool call, so
+ * both providers key on the offer id alone (the mock re-derives from it; Duffel
+ * looks it up in an offer-id cache).
  */
 
 import type { Flight, SearchConstraints } from '@x402-flight-scaffold/shared';

@@ -22,7 +22,7 @@ POST /api/search -> 200 query + results after payment (TODO)
 - `packages/facilitator`: placeholder facilitator service.
 - `packages/shared`: shared TypeScript contracts.
 
-The real LLM, real flight provider, facilitator verification, and x402 payment verification are intentionally left as TODOs.
+The real LLM, facilitator verification, and x402 payment verification are intentionally left as TODOs.
 
 ## Local Commands
 
@@ -34,3 +34,29 @@ npm run build
 ```
 
 `npm run dev` starts the client, server, and facilitator together.
+
+## Flight data source (mock vs Duffel)
+
+The server reads flights through a `FlightProvider` seam (`packages/server/src/providers`), so the
+x402 payment flow is identical regardless of where offers come from:
+
+- **Mock (default):** a deterministic local generator — zero setup, reproducible, fully offline. This
+  is what runs with no configuration and what the offline test suite uses.
+- **Duffel (live):** real offers from the [Duffel](https://duffel.com) API (test mode). Set a Duffel
+  **test** token in `.env` to enable it:
+
+  ```sh
+  DUFFEL_TEST_TOKEN=duffel_test_...   # app.duffel.com -> Settings -> Access tokens
+  ```
+
+  With a token present the server uses Duffel automatically; set `FLIGHT_PROVIDER=mock` to force the
+  mock even with a token. Duffel test data is synthetic (real carrier names, but fabricated
+  schedules/prices). Carbon is always estimated locally. See `DUFFEL_INTEGRATION_PLAN.md` for design
+  notes.
+
+Diagnostics (both search-only, never book, spend nothing):
+
+```sh
+npx tsx scripts/duffel-probe.ts     # inspect the live API + rate limits
+npx tsx scripts/smoke-duffel.ts     # end-to-end DuffelProvider smoke (search -> enrich)
+```

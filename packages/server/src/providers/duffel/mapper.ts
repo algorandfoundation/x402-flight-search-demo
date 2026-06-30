@@ -30,20 +30,32 @@ export function iso8601DurationToMinutes(duration: string): number {
   return hours * 60 + mins;
 }
 
+/** Great-circle distance, or null if either airport is outside our geo table. */
+function greatCircleOrNull(a: string, b: string): number | null {
+  try {
+    return haversineKm(a, b);
+  } catch {
+    return null;
+  }
+}
+
 /**
- * Carbon distance for an offer: sum of per-segment `distance` when ALL segments
- * report it, else the great-circle origin→destination distance (Duffel test data
- * leaves segment distance null on connections). The connection penalty lives in
- * estimateCarbonKg's stops factor.
+ * Carbon distance for an offer, never throws:
+ *   1. sum of per-segment `distance` when ALL segments report it;
+ *   2. else great-circle between the slice endpoints;
+ *   3. else (an airport Duffel returned isn't in our small geo table, e.g. PAE
+ *      for a Seattle search) estimate from block time (~700 km/h effective).
+ * The connection penalty lives in estimateCarbonKg's stops factor.
  */
-function carbonDistanceKm(slice: DuffelSlice): number {
+function carbonDistanceKm(slice: DuffelSlice, durationMinutes: number): number {
   const segs = slice.segments;
   const parsed = segs.map((s) => (s.distance != null ? Number(s.distance) : NaN));
   if (parsed.length > 0 && parsed.every((d) => Number.isFinite(d) && d > 0)) {
     return parsed.reduce((a, b) => a + b, 0);
   }
-  // Fallback: great-circle between the slice endpoints (supported airports only).
-  return haversineKm(slice.origin.iata_code, slice.destination.iata_code);
+  const greatCircle = greatCircleOrNull(slice.origin.iata_code, slice.destination.iata_code);
+  if (greatCircle != null) return greatCircle;
+  return Math.max(150, Math.round((durationMinutes / 60) * 700));
 }
 
 /**
@@ -58,9 +70,10 @@ export function offerToFlight(offer: DuffelOffer): Flight {
   const segs = slice.segments;
   const lastSeg = segs[segs.length - 1];
   const stops = segs.length - 1;
+  const durationMinutes = iso8601DurationToMinutes(slice.duration);
 
   const kgCo2e = estimateCarbonKg({
-    distanceKm: carbonDistanceKm(slice),
+    distanceKm: carbonDistanceKm(slice, durationMinutes),
     airline: offer.owner.name,
     stops
   });
@@ -75,7 +88,7 @@ export function offerToFlight(offer: DuffelOffer): Flight {
     arrivalAirport: slice.destination.iata_code,
     departureTime: hhmm(segs[0].departing_at),
     arrivalTime: hhmm(lastSeg.arriving_at),
-    durationMinutes: iso8601DurationToMinutes(slice.duration),
+    durationMinutes,
     stops,
     priceBand: 'medium', // placeholder; selection assigns the real band per set
     enriched: true,

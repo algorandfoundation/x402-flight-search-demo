@@ -37,6 +37,15 @@ import { createFallbackModel } from './fallback-model.js';
  * so falling across the pool gives far more aggregate headroom when one model is
  * oversubscribed (HTTP 429). Used when GEMINI_FALLBACK_MODELS is unset; set it to
  * an empty string to disable fallback (single GEMINI_MODEL only).
+ *
+ * This pool intentionally MIXES Gemini 2.5 and 3 for maximum free-tier headroom.
+ * Thought signatures are per-model and non-portable: Gemini 2.5 emits none, so when
+ * a conversation fails over from a 2.5 model to a Gemini 3 model mid-flight, the 3
+ * model replays a 2.5-produced functionCall with no signature and @ai-sdk/google
+ * logs a benign "Replayed functionCall ... without a thoughtSignature" warning
+ * (it injects a skip-validator sentinel — no HTTP 400, the loop continues). Harmless
+ * for this tool-result-driven agent. To silence it, use a single-generation pool
+ * (all-2.5 or all-3); single-generation conversations carry signatures cleanly.
  */
 const DEFAULT_FALLBACK_MODEL_IDS = [
   'gemini-2.5-flash-lite',

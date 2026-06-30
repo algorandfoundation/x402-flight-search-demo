@@ -15,7 +15,7 @@ import type { FlightProvider } from '../types.js';
 import { searchOffers, type DuffelClientOpts } from './client.js';
 import { offerToFlight } from './mapper.js';
 import { selectOffers, DEFAULT_CAP } from './select.js';
-import { SearchCache } from './cache.js';
+import { OfferCache } from './cache.js';
 import type { DuffelOffer } from './types.js';
 
 export class OffersExpiredError extends Error {
@@ -41,26 +41,25 @@ function toCheapView(f: Flight): Flight {
   return { ...f, enriched: false, price: null, carbon: null };
 }
 
-/** Earliest Duffel `expires_at` among the SELECTED offers (caps the cache TTL). */
-function earliestExpiry(offers: DuffelOffer[], selected: Flight[]): number | undefined {
-  const ids = new Set(selected.map((f) => f.id));
-  let earliest: number | undefined;
+/** Map of offerId -> Duffel `expires_at` (ms), for the offers we're caching. */
+function expiryById(offers: DuffelOffer[]): Map<string, number> {
+  const out = new Map<string, number>();
   for (const o of offers) {
-    if (!ids.has(o.id) || !o.expires_at) continue;
+    if (!o.expires_at) continue;
     const ms = Date.parse(o.expires_at);
-    if (Number.isFinite(ms)) earliest = earliest == null ? ms : Math.min(earliest, ms);
+    if (Number.isFinite(ms)) out.set(o.id, ms);
   }
-  return earliest;
+  return out;
 }
 
 export class DuffelProvider implements FlightProvider {
-  private readonly cache: SearchCache;
+  private readonly cache: OfferCache;
   private readonly cap: number;
   private readonly clientOpts: DuffelClientOpts;
 
   constructor(opts: DuffelProviderOpts) {
     this.cap = opts.cap ?? DEFAULT_CAP;
-    this.cache = new SearchCache({ ttlMs: opts.cacheTtlMs });
+    this.cache = new OfferCache({ ttlMs: opts.cacheTtlMs });
     this.clientOpts = {
       token: opts.token,
       baseUrl: opts.baseUrl,
@@ -69,7 +68,9 @@ export class DuffelProvider implements FlightProvider {
     };
   }
 
-  async search(searchIntentId: string, constraints: SearchConstraints): Promise<Flight[]> {
+  // searchIntentId is unused: the agent generates a fresh one per tool call, so
+  // search and enrich never share it. The cache keys by globally-unique offer id.
+  async search(_searchIntentId: string, constraints: SearchConstraints): Promise<Flight[]> {
     const offers = await searchOffers(
       {
         from: constraints.origin,
@@ -81,14 +82,14 @@ export class DuffelProvider implements FlightProvider {
     );
 
     const selected = selectOffers(offers.map(offerToFlight), this.cap);
-    this.cache.set(searchIntentId, selected, earliestExpiry(offers, selected));
+    this.cache.set(selected, expiryById(offers));
     return selected.map(toCheapView);
   }
 
-  async enrich(searchIntentId: string, offerIds: string[]): Promise<Flight[]> {
+  async enrich(_searchIntentId: string, offerIds: string[]): Promise<Flight[]> {
     const out: Flight[] = [];
     for (const id of offerIds) {
-      const hit = this.cache.get(searchIntentId, id);
+      const hit = this.cache.get(id);
       if (!hit) throw new OffersExpiredError();
       out.push(hit);
     }
