@@ -1,6 +1,8 @@
 /**
- * MOCK resource-server route handlers (NO payment — that arrives in a later
- * phase). These wire HTTP requests to the deterministic generator core.
+ * Resource-server route handlers. These wire HTTP requests to the flight-data
+ * provider (mock generator or live Duffel — see ../providers) and to the pure
+ * scoring core. The provider seam keeps these handlers agnostic to the data
+ * source; the x402 payment middleware wraps them unchanged.
  */
 
 import type { Request, Response } from 'express';
@@ -10,22 +12,31 @@ import {
   resolveAirport,
   supportedAirportsList
 } from '@x402-flight-scaffold/shared';
-import {
-  generateCandidates,
-  enrichOffers,
-  scoreFlights,
-  pickRecommendation
-} from '../generator/index.js';
-import { config } from '../config.js';
+import { scoreFlights, pickRecommendation } from '../generator/index.js';
+import { resolveProvider } from '../providers/index.js';
 
-const seed = config.globalSeed;
+const provider = resolveProvider();
+
+/**
+ * Map an error to a JSON response. Honors a numeric `status` on the error
+ * (future providers throw typed errors, e.g. 502 upstream / 409 expired);
+ * defaults to `fallback`.
+ */
+function sendError(res: Response, err: unknown, fallback: number): void {
+  const status =
+    typeof err === 'object' && err !== null && typeof (err as { status?: unknown }).status === 'number'
+      ? (err as { status: number }).status
+      : fallback;
+  const message = err instanceof Error ? err.message : 'request failed';
+  res.status(status).json({ error: message });
+}
 
 /**
  * POST /api/search
  * Body: SearchToolInput. Generates candidates, filters by maxStops, scores them,
  * and returns the scored (un-enriched) candidate set.
  */
-export function searchHandler(req: Request, res: Response): void {
+export async function searchHandler(req: Request, res: Response): Promise<void> {
   const parsed = SearchToolInputSchema.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: parsed.error.flatten() });
@@ -52,7 +63,15 @@ export function searchHandler(req: Request, res: Response): void {
   }
   const constraints = { ...rawConstraints, origin, destination };
 
-  const candidates = generateCandidates(constraints, { seed });
+  let candidates;
+  try {
+    candidates = await provider.search(searchIntentId, constraints);
+  } catch (err) {
+    // Live providers can fail upstream (network/429/5xx). 502 by default; the
+    // mock never reaches here.
+    sendError(res, err, 502);
+    return;
+  }
 
   // Filter out flights with more stops than allowed. `maxStops` is required by
   // the schema and 0 (nonstop-only) is meaningful, so guard on `!= null` rather
@@ -73,7 +92,7 @@ export function searchHandler(req: Request, res: Response): void {
  * offers, and returns the enriched flights plus a recommendation.
  */
 export function makeEnrichHandler(n: number) {
-  return function enrichHandler(req: Request, res: Response): void {
+  return async function enrichHandler(req: Request, res: Response): Promise<void> {
     const parsed = EnrichToolInputSchema.safeParse(req.body);
     if (!parsed.success) {
       res.status(400).json({ error: parsed.error.flatten() });
@@ -90,15 +109,21 @@ export function makeEnrichHandler(n: number) {
     }
 
     // An offerId encodes its route; an off-network code would throw in the
-    // distance lookup. Convert that to a clean 400 rather than a 500.
+    // distance lookup. Convert that to a clean 400 rather than a 500. Live
+    // providers instead throw typed errors (status 502 upstream / 409 expired),
+    // which sendError honors.
     let enriched;
     try {
-      enriched = enrichOffers(offerIds, { seed });
+      enriched = await provider.enrich(searchIntentId, offerIds);
     } catch (err) {
-      res.status(400).json({
-        error: err instanceof Error ? err.message : 'failed to enrich offers',
-        supported: supportedAirportsList()
-      });
+      if (typeof (err as { status?: unknown })?.status === 'number') {
+        sendError(res, err, 500);
+      } else {
+        res.status(400).json({
+          error: err instanceof Error ? err.message : 'failed to enrich offers',
+          supported: supportedAirportsList()
+        });
+      }
       return;
     }
     // Rank the enriched set by the USER's priorities when the client forwards
