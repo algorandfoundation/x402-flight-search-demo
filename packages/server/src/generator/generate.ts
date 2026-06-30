@@ -9,11 +9,12 @@
  * `generateCandidates` produced. Both paths funnel through `buildCandidate`.
  */
 
-import type { Flight, PriceBand, CarbonLabel, SearchConstraints } from '@x402-flight-scaffold/shared';
+import type { Flight, PriceBand, SearchConstraints } from '@x402-flight-scaffold/shared';
 import { microToFixed } from '@x402-flight-scaffold/shared';
 import { haversineKm } from './geo.js';
 import { hashSeed, seededRng } from './rng.js';
 import { encodeOfferId, decodeOfferId } from './ids.js';
+import { carbonLabel, estimateCarbonKg } from './carbon.js';
 
 export interface GenerateOpts {
   seed?: string;
@@ -148,33 +149,13 @@ export function generateCandidates(
   return out;
 }
 
-// Carbon model: kg CO2e per km per passenger for a narrow/medium jet, with a
-// penalty for the extra distance + taxi of a connecting itinerary, scaled by a
-// per-flight efficiency factor so emissions vary realistically instead of being
-// identical for every flight on the same route.
-const CARBON_KG_PER_KM = 0.12;
-
 // Realistic fare model: flat base (booking + taxes/fees) plus a per-km component,
 // then scaled by the price band and a per-offer jitter (in enrichOffers).
 const FARE_BASE_USD = 40;
 const FARE_PER_KM_USD = 0.085;
 
-// Relative fleet fuel-efficiency per airline (newer/denser fleets emit less per
-// seat-km). Anchors the variability to the carrier so it reads as a real signal
-// ("Alaska's newer fleet is greener") rather than pure noise. Deterministic.
-const FLEET_EFFICIENCY: Record<string, number> = {
-  'Aer Lingus': 0.9, // A321neo / A330 — newer, efficient
-  'JetBlue Airways': 0.91,
-  'Air Canada': 0.96,
-  'Lufthansa': 0.99,
-  'United Airlines': 1.0
-};
-
-function carbonLabel(kgCo2e: number): CarbonLabel {
-  if (kgCo2e < 250) return 'low';
-  if (kgCo2e < 600) return 'medium';
-  return 'high';
-}
+// Carbon model (CARBON_KG_PER_KM, FLEET_EFFICIENCY, carbonLabel, estimateCarbonKg)
+// lives in ./carbon.js — shared with the Duffel mapper.
 
 /**
  * Re-derive and enrich specific offers by id. For each id we decode
@@ -204,14 +185,15 @@ export function enrichOffers(ids: string[], opts?: GenerateOpts): Flight[] {
     const priceMicro = BigInt(cents) * 10_000n; // cents → micro-USD (6 decimals)
 
     // Carbon: distance * factor * per-flight efficiency, with a stop penalty for
-    // reroute + extra taxi. Efficiency = the carrier's fleet factor times a
-    // stable per-offer jitter (±6%), seeded by id so it's deterministic and
-    // reproduces identically on re-enrichment of the same offer.
+    // reroute + extra taxi. Efficiency jitter (±6%) is seeded by id so it's
+    // deterministic and reproduces identically on re-enrichment of the same offer.
     const carbonRng = seededRng(hashSeed(seed, 'carbon', id));
-    const fleetFactor = FLEET_EFFICIENCY[base.airline] ?? 1;
-    const efficiency = fleetFactor * (0.94 + carbonRng() * 0.12);
-    const stopsPenalty = base.stops === 0 ? 1 : 1.12;
-    const kgCo2e = Math.round(km * CARBON_KG_PER_KM * efficiency * stopsPenalty);
+    const kgCo2e = estimateCarbonKg({
+      distanceKm: km,
+      airline: base.airline,
+      stops: base.stops,
+      efficiencyJitter: 0.94 + carbonRng() * 0.12
+    });
 
     return {
       ...base,

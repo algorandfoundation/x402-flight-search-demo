@@ -7,5 +7,6 @@
 export * from './geo.js';
 export * from './rng.js';
 export * from './ids.js';
+export * from './carbon.js';
 export * from './generate.js';
 export * from './score.js';
