@@ -29,6 +29,20 @@ function numEnv(raw: string | undefined, fallback: number): number {
 export const PLACEHOLDER_ADDRESS = 'ZMFK2OI7ZBD2U27ISERZC4S6LKM6WMFJPZQ4MYNJDZ2VNBNMBA67RA22AA';
 
 /**
+ * Pick the flight-data source. Default: Duffel when a `DUFFEL_TEST_TOKEN` is
+ * present, else the deterministic mock generator. `FLIGHT_PROVIDER` forces a
+ * choice ('mock' keeps the zero-setup demo even with a token; 'duffel' still
+ * needs a token, else falls back to mock). Pure (env passed in) for testability.
+ */
+export function resolveFlightProvider(env: NodeJS.ProcessEnv = process.env): 'mock' | 'duffel' {
+  const override = env.FLIGHT_PROVIDER?.trim().toLowerCase();
+  const hasToken = !!env.DUFFEL_TEST_TOKEN?.trim();
+  if (override === 'mock') return 'mock';
+  if (override === 'duffel') return hasToken ? 'duffel' : 'mock';
+  return hasToken ? 'duffel' : 'mock';
+}
+
+/**
  * Resolve the resource-server receive address (`payTo`). Precedence:
  *   MERCHANT_ADDRESS  → a DISTINCT merchant so a live settlement actually moves
  *                       USDC buyer→merchant (Phase 7 decision);
@@ -73,5 +87,10 @@ export const config = {
   searchPriceUsd: numEnv(process.env.SEARCH_PRICE_USD, 0.01),
   enrichUnitPriceUsd: numEnv(process.env.ENRICH_UNIT_PRICE_USD, 0.02),
 
-  globalSeed: process.env.GLOBAL_SEED ?? 'x402-flight-demo'
+  globalSeed: process.env.GLOBAL_SEED ?? 'x402-flight-demo',
+
+  // Flight-data source. `duffelToken` (Duffel TEST token) enables live offers;
+  // `flightProvider` is the resolved choice (see resolveFlightProvider).
+  duffelToken: process.env.DUFFEL_TEST_TOKEN?.trim() || undefined,
+  flightProvider: resolveFlightProvider()
 };

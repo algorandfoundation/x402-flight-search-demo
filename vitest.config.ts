@@ -27,6 +27,7 @@ export default defineConfig({
     }
   },
   test: {
+    setupFiles: ['tests/setup.ts'],
     include: ['tests/**/*.test.{ts,tsx}', 'packages/**/*.test.{ts,tsx}']
   }
 });

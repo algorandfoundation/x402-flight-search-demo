@@ -27,7 +27,8 @@ import type { Network } from '@x402/core/types';
 import { ExactAvmScheme } from '@x402/avm/exact/server';
 import { decodeSignedTransaction } from 'algosdk';
 import { config } from './config.js';
-import { searchHandler, makeEnrichHandler } from './handlers/flights.js';
+import { makeSearchHandler, makeEnrichHandler } from './handlers/flights.js';
+import { resolveProvider, type FlightProvider } from './providers/index.js';
 
 /**
  * Format a USD dollar amount as a PaymentRequirements price string ("$X.XX").
@@ -85,11 +86,18 @@ export interface CreateAppDeps {
    * `getSupported()`, which is network I/O for the real client).
    */
   facilitatorClient?: FacilitatorClient;
+  /**
+   * Flight-data provider. Defaults to `resolveProvider()` (Duffel when a token
+   * is configured, else the mock generator). Tests inject a provider to stay
+   * hermetic and to exercise the Duffel path with a stubbed fetch.
+   */
+  provider?: FlightProvider;
 }
 
 export function createApp(deps: CreateAppDeps = {}): Express {
   const facilitatorClient =
     deps.facilitatorClient ?? new HTTPFacilitatorClient({ url: config.facilitatorUrl });
+  const provider = deps.provider ?? resolveProvider();
 
   const resourceServer = new x402ResourceServer(facilitatorClient).register(
     config.algorandTestnetCaip2 as Network,
@@ -151,12 +159,12 @@ export function createApp(deps: CreateAppDeps = {}): Express {
   // (or get a 403 from the replay hook).
   app.use(paymentMiddlewareFromHTTPServer(httpServer));
 
-  app.post('/api/search', searchHandler);
+  app.post('/api/search', makeSearchHandler(provider));
 
   // Static, payment-gated enrich routes for n in {1,2,3,4}, mapped to the
   // matching fixed-batch handler.
   for (let n = 1; n <= 4; n++) {
-    app.post(`/api/enrich/${n}`, makeEnrichHandler(n));
+    app.post(`/api/enrich/${n}`, makeEnrichHandler(provider, n));
   }
 
   // Ungated catch-all: enrich/{n} for n outside 1..4 matches no gated pattern,
@@ -168,7 +176,7 @@ export function createApp(deps: CreateAppDeps = {}): Express {
       return;
     }
     // n in 1..4 is handled by the static routes above; reaching here is unexpected.
-    makeEnrichHandler(n)(req, res);
+    makeEnrichHandler(provider, n)(req, res);
   });
 
   // JSON parse errors and anything thrown synchronously land here as 400/500.
