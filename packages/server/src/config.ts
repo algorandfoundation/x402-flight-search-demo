@@ -4,12 +4,11 @@ import { ALGORAND_TESTNET_CAIP2, USDC_TESTNET_ASA_ID } from '@x402/avm';
  * Server configuration.
  *
  * NOTE: this module does NOT load `.env` — that is the executable entrypoint's
- * job (`index.ts` does `import 'dotenv/config'` before importing the app).
+ * job (`index.ts` loads the monorepo-root `.env` before importing the app).
  * Keeping library code free of the dotenv side-effect makes `createApp`
  * hermetic in tests: it reads pure defaults, not the developer's `.env`.
  *
- * All fields are forward-looking x402 / on-chain settings. Prices are
- * config-driven so they can be tuned in a later phase without touching route
+ * Prices are config-driven so they can be tuned without touching the route
  * wiring. `globalSeed` drives the deterministic flight generator.
  */
 
@@ -45,8 +44,8 @@ export function resolveFlightProvider(env: NodeJS.ProcessEnv = process.env): 'mo
 /**
  * Resolve the resource-server receive address (`payTo`). Precedence:
  *   MERCHANT_ADDRESS  → a DISTINCT merchant so a live settlement actually moves
- *                       USDC buyer→merchant (Phase 7 decision);
- *   AVM_ADDRESS       → back-compat self-pay (merchant == buyer wallet);
+ *                       USDC buyer→merchant;
+ *   AVM_ADDRESS       → self-pay (merchant == buyer wallet);
  *   placeholder       → hermetic default (tests advertise this payTo).
  * Pure (env passed in) so the precedence is unit-testable without module resets.
  */
@@ -66,7 +65,7 @@ export const config = {
   facilitatorUrl: process.env.FACILITATOR_URL ?? 'https://facilitator.goplausible.xyz',
 
   // Merchant (resource server) receive address = `payTo`. Distinct MERCHANT_ADDRESS
-  // when set (Phase 7: real buyer→merchant USDC movement), else the buyer wallet
+  // when set (real buyer→merchant USDC movement), else the buyer wallet
   // (AVM_ADDRESS, self-pay), else the hermetic placeholder. See resolveMerchantAddress.
   merchantAddress: resolveMerchantAddress(),
 

@@ -62,7 +62,7 @@ async function safeText(res: Response): Promise<string> {
 }
 
 /**
- * Phase-7 LIVE transport. POSTs `{ message }` to the agent SSE endpoint and
+ * Live browser → agent transport. POSTs `{ message }` to the agent SSE endpoint and
  * reads the response body as a `ReadableStream`, decoding SSE frames into
  * `AgentEvent`s with the shared codec (identical framing + zod validation as the
  * server's encoder). NOT `EventSource` — that only does GET, and the prompt is

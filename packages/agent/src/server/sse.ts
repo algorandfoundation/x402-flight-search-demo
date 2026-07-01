@@ -1,5 +1,5 @@
 /**
- * Phase 7 — bridge `runFlightAgent` to an SSE byte stream.
+ * Bridge `runFlightAgent` to an SSE byte stream.
  *
  * `streamAgentToSSE` runs ONE agent turn and writes each `AgentEvent` as an SSE
  * frame (via the shared codec) through the supplied `write` callback. It NEVER
@@ -34,6 +34,8 @@ export interface StreamAgentParams {
   displayCapMicroUsdc?: bigint;
   /** Per-turn defense-in-depth spend ceiling. */
   spendCeilingMicroUsdc?: bigint;
+  /** Aborts the run when the client disconnects (forwarded to runFlightAgent). */
+  abortSignal?: AbortSignal;
 }
 
 /**
@@ -65,6 +67,7 @@ export async function streamAgentToSSE(
       session: params.session,
       displayCapMicroUsdc: params.displayCapMicroUsdc,
       spendCeilingMicroUsdc: params.spendCeilingMicroUsdc,
+      abortSignal: params.abortSignal,
       onEvent: emit
     });
   } catch (err) {

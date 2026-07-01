@@ -14,7 +14,7 @@
  *   - payment:        currency / cap / spent / per-tool calls / stoppedReason.
  *   - stoppedReason:  the FIRST non-ok ToolResult status, mapped (LOSSY) onto the
  *                     3-value StoppedReason enum. The REAL reason text is kept in
- *                     the summary so a rehearsal settle-failure is not mislabeled.
+ *                     the summary so a real settle-failure is not mislabeled.
  *   - summary:        a deterministic template (NOT model output).
  *
  * The composed object is validated with StructuredResponseSchema.parse before

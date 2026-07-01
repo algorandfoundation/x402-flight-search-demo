@@ -1,13 +1,13 @@
 /**
- * T4.1 — MCP flight-tools layer + hard budget gate (CLIENT side).
+ * The paid flight tools + hard budget gate — this is the x402 CLIENT.
  *
- * An in-process module that wraps an `x402Client` (buyer wallet) and calls the
- * already-built x402-gated resource server, enforcing a HARD budget cap and an
- * optional per-call max price. Every tool returns a discriminated `ToolResult`
- * union and NEVER throws.
+ * An in-process module that wraps an `x402Client` (the buyer wallet) and calls
+ * the x402-gated resource server, enforcing a HARD budget cap and an optional
+ * per-call max price. Every tool returns a discriminated `ToolResult` union and
+ * NEVER throws.
  *
  * This module is SIDE-EFFECT-FREE on import: no dotenv, no console, no I/O. The
- * signer + budget cap are injected by the caller (Phase 5 entrypoint builds the
+ * signer + budget cap are injected by the caller (the live entrypoint builds the
  * real signer behind the package's main-guard).
  *
  * x402 client mechanics (confirmed against the installed @x402/* types):

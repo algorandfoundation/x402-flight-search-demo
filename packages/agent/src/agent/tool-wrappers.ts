@@ -1,5 +1,5 @@
 /**
- * Vercel AI SDK (`ai` v6) tool() wrappers around the Phase-4 flight tools.
+ * Vercel AI SDK (`ai` v6) tool() wrappers around the paid flight tools.
  *
  * The model drives these; the AI SDK auto-executes them and feeds the returned
  * `ToolResult` back into the loop. Two safety properties live HERE, in code
@@ -13,8 +13,8 @@
  *     produce a coherent-looking but bogus offer server-side, so we reject the
  *     whole batch as `payment_failed` WITHOUT calling the paid tool.
  *
- * The wrapped tools never throw (Phase-4 folds all failure into ToolResult), so
- * the AI SDK never sees a tool error.
+ * The wrapped tools never throw (the underlying tools fold all failure into a
+ * ToolResult), so the AI SDK never sees a tool error.
  */
 
 import { tool } from 'ai';

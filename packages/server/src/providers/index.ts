@@ -1,6 +1,6 @@
 /**
- * Provider selection. Today this always returns the deterministic MockProvider;
- * Phase 4 adds the DuffelProvider, selected when a Duffel token is configured.
+ * Provider selection: the deterministic MockProvider by default, or the
+ * DuffelProvider when a Duffel token is configured.
  */
 
 import { config } from '../config.js';

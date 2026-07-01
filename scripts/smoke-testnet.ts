@@ -1,5 +1,5 @@
 /**
- * T7.2 — MANUAL live end-to-end smoke against real Gemini + real Algorand TestNet
+ * MANUAL live end-to-end smoke against real Gemini + real Algorand TestNet
  * + the hosted GoPlausible facilitator. This is NOT part of the offline gate
  * (`npm test`) — it spends real TestNet USDC and calls the real model.
  *
@@ -14,7 +14,7 @@
  *      with self-pay (merchant == buyer) the net is ~zero and only the in-memory
  *      cap gate tells the allowance story.
  *
- * Run (after the rehearsal checklist provisioning):
+ * Run (after provisioning the wallet — see scripts/check-readiness.ts):
  *   npx tsx scripts/smoke-testnet.ts
  *   npx tsx scripts/smoke-testnet.ts "Cheapest one-way SFO to JFK on August 3rd."
  *
@@ -39,7 +39,7 @@ const HERO_PROMPT =
 function requireEnv(key: string): string {
   const v = process.env[key];
   if (!v || v.trim() === '') {
-    console.error(`Missing required env var ${key} (see .env.example / the rehearsal checklist).`);
+    console.error(`Missing required env var ${key} (see .env.example).`);
     process.exit(1);
   }
   return v.trim();

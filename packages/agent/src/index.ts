@@ -6,19 +6,19 @@ import { pathToFileURL, fileURLToPath } from 'node:url';
 // scripts can import the logic without booting the skeleton.
 export * from './wallet/index.js';
 
-// Paid MCP flight tools + hard budget gate (T4.1). Also side-effect free.
+// Paid flight tools + hard budget gate (the x402 client). Also side-effect free.
 export * from './tools/index.js';
 
-// Autonomous model-driven flight-search loop (T5.1). Side-effect free.
+// Autonomous model-driven flight-search loop. Side-effect free.
 export * from './agent/index.js';
 
-// Phase 7 — live runtime composition root + HTTP/SSE server. Side-effect free.
+// Live runtime composition root + HTTP/SSE server. Side-effect free.
 export * from './runtime/index.js';
 export * from './server/index.js';
 
-// Live entrypoint for the autonomous flight-search agent (Phase 7). Loads `.env`,
+// Live entrypoint for the autonomous flight-search agent. Loads `.env`,
 // assembles the real deps (Gemini via @ai-sdk/google, the funded buyer wallet signer,
-// a TestNet AlgorandClient, the paid MCP tools behind the hard budget gate), and
+// a TestNet AlgorandClient, the paid flight tools behind the hard budget gate), and
 // serves the SSE endpoint the chat UI streams from.
 async function main(): Promise<void> {
   // Load the monorepo-ROOT .env regardless of cwd. `npm run dev -w <pkg>` runs

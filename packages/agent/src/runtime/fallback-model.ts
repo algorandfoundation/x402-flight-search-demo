@@ -1,5 +1,5 @@
 /**
- * Cheapest-available model fallback (Phase 7 resilience).
+ * Cheapest-available model fallback for resilience.
  *
  * Wraps an ORDERED pool of language models (cost-ascending: cheapest first) in a
  * single `LanguageModelV3`. Each underlying call (`doGenerate`/`doStream`) tries

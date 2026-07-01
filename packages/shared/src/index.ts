@@ -15,11 +15,11 @@ export * from './score.js';
  * Shared zod schemas + inferred types for the x402 flight-search demo.
  *
  * These describe the contract between the agent, the resource server's paid
- * tools (`search_flights`, `enrich_offers`), and the structured UI response.
- * See OUTLINE.md sections "MCP Tool Shape" and "Structured Response Schema".
+ * tools (`search_flights`, `enrich_offers`), and the structured UI response —
+ * one source of truth imported by the agent, the server, and the client.
  *
- * Monetary fields are kept as strings to match the OUTLINE wire format and to
- * avoid float rounding (micro-USDC math happens with BigInt elsewhere).
+ * Monetary fields are kept as strings on the wire to avoid float rounding
+ * (micro-USDC math happens with BigInt elsewhere).
  */
 
 // ---------------------------------------------------------------------------
@@ -30,12 +30,10 @@ export const TripTypeSchema = z.enum(['one-way', 'round-trip']);
 export type TripType = z.infer<typeof TripTypeSchema>;
 
 /**
- * Parsed search intent. OUTLINE shows two near-identical shapes (the MCP
- * `search_flights` input uses `departureDate`/`preferredDepartureWindow`; the
- * response `constraints` panel uses `date`/`preferredDeparture`). We define a
- * single canonical shape with the MCP-input field names and reuse it in both
- * places. `preferredDepartureWindow` and `priorities` are left open-ended
- * strings since OUTLINE does not enumerate their full closed sets.
+ * Parsed search intent — one canonical shape reused by BOTH the `search_flights`
+ * tool input and the response's `constraints` panel, so the agent, server, and
+ * UI never drift. `preferredDepartureWindow` and `priorities` are left
+ * open-ended strings (their closed sets are not fixed).
  */
 export const SearchConstraintsSchema = z.object({
   origin: z.string(),
@@ -49,10 +47,10 @@ export const SearchConstraintsSchema = z.object({
 export type SearchConstraints = z.infer<typeof SearchConstraintsSchema>;
 
 // ---------------------------------------------------------------------------
-// MCP tool inputs
+// Paid tool inputs
 // ---------------------------------------------------------------------------
 
-/** Input to the paid `search_flights` MCP tool (cheap tier). */
+/** Input to the paid `search_flights` tool (cheap tier). */
 export const SearchToolInputSchema = z.object({
   searchIntentId: z.string(),
   // Optional: the original NL string the agent parsed. The paid resource route
@@ -63,7 +61,7 @@ export const SearchToolInputSchema = z.object({
 export type SearchToolInput = z.infer<typeof SearchToolInputSchema>;
 
 /**
- * Input to the paid `enrich_offers` MCP tool (enrich tier).
+ * Input to the paid `enrich_offers` tool (enrich tier).
  * Hard cap: 1..4 offer ids per call (price scales with count; >4 is rejected).
  */
 export const EnrichToolInputSchema = z.object({
@@ -174,7 +172,7 @@ export const StructuredResponseSchema = z.object({
 export type StructuredResponse = z.infer<typeof StructuredResponseSchema>;
 
 // ---------------------------------------------------------------------------
-// Agent loop SSE events (browser-safe: the frontend consumes these in Phase 6)
+// Agent loop SSE events (browser-safe: the frontend consumes these live)
 // ---------------------------------------------------------------------------
 
 /**

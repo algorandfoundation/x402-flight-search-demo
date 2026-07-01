@@ -1,5 +1,5 @@
 /**
- * Phase 7 — LIVE runtime composition root for the autonomous agent.
+ * LIVE runtime composition root for the autonomous agent.
  *
  * Assembles the real dependencies the SSE server needs to run `runFlightAgent`
  * against the REAL Gemini model, the REAL funded buyer wallet, and the REAL
@@ -122,8 +122,8 @@ function capMicro(raw: string | undefined, fallback: bigint): bigint {
 /**
  * Build a v10 `AlgorandClient` from an algod URL. ExactAvmScheme calls
  * `.getSuggestedParams()` + `.newGroup()` on it during payload creation, so it
- * must be the v10 algokit client (a plain algosdk client is NOT injectable —
- * see the Phase-4 ledger note).
+ * must be the v10 algokit client (a plain algosdk client is NOT injectable
+ * here — it lacks `newGroup()`).
  */
 function algorandClientFromUrl(url: string, token: string): AlgorandClient {
   const u = new URL(url);

@@ -1,5 +1,5 @@
 /**
- * T5.1 — the autonomous, MODEL-DRIVEN flight-search loop.
+ * The autonomous, MODEL-DRIVEN flight-search loop.
  *
  * `runFlightAgent` runs `generateText` with the two paid tool wrappers. The
  * model parses the request into search constraints, calls search_flights, then
@@ -11,7 +11,7 @@
  * SIDE-EFFECT-FREE on import: no dotenv, no console, no network, no model. The
  * model and tools are injected (mock in tests, the live provider at runtime).
  *
- * Halting (defense-in-depth, beyond the per-call cap inside the Phase-4 tools):
+ * Halting (defense-in-depth, beyond the per-call cap inside the paid tools):
  *   stopWhen = [ stepCountIs(maxSteps), spendOrBudgetStop ]
  *   spendOrBudgetStop halts when ANY observed tool result is `budget_reached`,
  *   OR cumulative settled spend >= spendCeilingMicroUsdc.
@@ -63,7 +63,7 @@ export interface RunFlightAgentOptions {
   message: string;
   /** Injected language model (mock in tests, the live provider at runtime). */
   model: LanguageModel;
-  /** Injected Phase-4 flight tools (real createFlightTools). */
+  /** Injected paid flight tools (real createFlightTools). */
   tools: FlightTools;
   /** HARD budget cap in atomic micro-USDC (also the default spend ceiling). */
   budgetCapMicroUsdc: bigint;
@@ -85,6 +85,12 @@ export interface RunFlightAgentOptions {
   /** Cap shown in payment.cap (the cumulative turn cap for multi-turn). Defaults
    *  to budgetCapMicroUsdc. The HARD gate is on the tools (setCapMicroUsdc). */
   displayCapMicroUsdc?: bigint;
+  /** Aborts the in-flight model loop. When the browser disconnects (a new prompt
+   *  is submitted or the tab closes), the HTTP layer aborts this so the loop stops
+   *  between steps instead of continuing to call the model — and pay for tools —
+   *  for a result nobody will see. A payment already in flight still completes;
+   *  no NEW step or paid call starts after the abort. */
+  abortSignal?: AbortSignal;
 }
 
 /**
@@ -127,7 +133,7 @@ function enrichCount(input: unknown): number | undefined {
  * Run the model-driven loop and return a schema-valid StructuredResponse.
  *
  * On any thrown error (model/transport/compose), emits an `error` event and
- * rethrows — callers (the Phase-6/7 HTTP layer) decide how to surface it.
+ * rethrows — callers (the HTTP/SSE layer) decide how to surface it.
  */
 export async function runFlightAgent(
   opts: RunFlightAgentOptions
@@ -140,7 +146,8 @@ export async function runFlightAgent(
     currency = 'USDC',
     maxSteps = 6,
     onEvent,
-    session
+    session,
+    abortSignal
   } = opts;
   const displayCapMicroUsdc = opts.displayCapMicroUsdc ?? budgetCapMicroUsdc;
   const spendCeilingMicroUsdc = opts.spendCeilingMicroUsdc ?? budgetCapMicroUsdc;
@@ -167,7 +174,7 @@ export async function runFlightAgent(
   /**
    * Stop predicate over ALL steps so far: halt on the first budget_reached, or
    * once cumulative settled spend reaches the ceiling. (Defense-in-depth — the
-   * Phase-4 tools already enforce the hard cap per call.)
+   * the paid tools already enforce the hard cap per call.)
    */
   const spendOrBudgetStop = ({ steps }: { steps: unknown[] }): boolean => {
     let cumulative = 0n;
@@ -186,6 +193,9 @@ export async function runFlightAgent(
   try {
     const result = await generateText({
       model,
+      // Halt the loop when the caller aborts (e.g. the browser disconnected).
+      // The SDK stops between steps, so no further model call or paid tool runs.
+      abortSignal,
       // The injected model owns retry/fallback (the live model is a cheapest-
       // available fallback pool — see runtime/fallback-model.ts). Disable the
       // SDK's own backoff so a 429 fails fast through the pool instead of the

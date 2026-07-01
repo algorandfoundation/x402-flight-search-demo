@@ -1,5 +1,5 @@
 /**
- * Phase 7 — the agent HTTP/SSE endpoint.
+ * The agent HTTP/SSE endpoint.
  *
  * A dependency-free `node:http` server (no express) exposing:
  *   - `POST /agent/stream` — body `{ message }`; runs one agent turn and streams
@@ -10,7 +10,7 @@
  *
  * The browser reaches this via the Vite dev proxy (`/agent` → this server), so
  * the POST is same-origin and no CORS is needed. (A served `dist` build would
- * need CORS or static-serving here — not wired in this phase.)
+ * need CORS or static-serving here — not wired in this demo.)
  */
 
 import { createServer, type IncomingMessage, type ServerResponse, type Server } from 'node:http';
@@ -126,12 +126,15 @@ async function handle(
   });
   res.flushHeaders?.();
 
-  // Stop writing if the client disconnects (the browser aborts the fetch when a
-  // new prompt is submitted or the tab closes). The in-flight run finishes in
-  // the background harmlessly.
+  // Stop the run if the client disconnects (the browser aborts the fetch when a
+  // new prompt is submitted or the tab closes): `closed` gates further writes,
+  // and aborting the controller halts the agent loop so it stops calling the
+  // model — and paying for tools — for a result nobody will see.
   let closed = false;
+  const abort = new AbortController();
   req.on('close', () => {
     closed = true;
+    abort.abort();
   });
   const write = (frame: string): void => {
     if (!closed) {
@@ -166,7 +169,8 @@ async function handle(
         searchPriceMicroUsdc: deps.searchPriceMicroUsdc,
         enrichUnitPriceMicroUsdc: deps.enrichUnitPriceMicroUsdc,
         currency: deps.currency,
-        session: s.turn
+        session: s.turn,
+        abortSignal: abort.signal
       },
       write
     );
@@ -181,7 +185,8 @@ async function handle(
         budgetCapMicroUsdc: baseCap,
         searchPriceMicroUsdc: deps.searchPriceMicroUsdc,
         enrichUnitPriceMicroUsdc: deps.enrichUnitPriceMicroUsdc,
-        currency: deps.currency
+        currency: deps.currency,
+        abortSignal: abort.signal
       },
       write
     );
