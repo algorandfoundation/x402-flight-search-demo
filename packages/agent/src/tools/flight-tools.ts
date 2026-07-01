@@ -144,6 +144,11 @@ export function createFlightTools(opts: FlightToolsOptions): FlightTools {
 
   const client = new x402Client().register(ALGORAND_TESTNET_CAIP2, scheme);
 
+  // ═══ DEMO POINT 3 — the hard budget cap (see DEMO_WALKTHROUGH.md §3) ═══
+  // The model is TOLD the budget in its prompt, but the prompt is advisory. THIS
+  // is the real ceiling: enforced in code before any payment is created, so a
+  // hallucinating or adversarial model literally cannot overspend.
+  //
   // HARD cap gate. selectedRequirements.amount is an atomic-unit STRING.
   client.onBeforePaymentCreation(async (ctx) => {
     const price = BigInt(ctx.selectedRequirements.amount);
@@ -172,6 +177,11 @@ export function createFlightTools(opts: FlightToolsOptions): FlightTools {
     return;
   });
 
+  // ═══ DEMO POINT 2 — the client pays and retries (see DEMO_WALKTHROUGH.md §3) ═══
+  // This one wrapper IS the x402 client dance: it calls the API like a normal
+  // fetch; on a 402 it reads the requirements, signs an Algorand payment, and
+  // retries the SAME request with the signed payload in the PAYMENT-SIGNATURE
+  // header — then returns the 200. No OAuth, no API key, no token refresh.
   const baseFetch = fetchImpl ?? fetch;
   const fetchWithPay = wrapFetchWithPayment(baseFetch, client);
 

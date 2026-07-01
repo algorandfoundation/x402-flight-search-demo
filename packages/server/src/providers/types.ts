@@ -16,6 +16,11 @@
 
 import type { Flight, SearchConstraints } from '@x402-flight-scaffold/shared';
 
+// ═══ DEMO POINT 7 — the payment-agnostic seam (see DEMO_WALKTHROUGH.md §6) ═══
+// The whole x402 payment flow is IDENTICAL whether flights come from the
+// deterministic mock or the live Duffel API — both implement this interface.
+// Payments and the data source stay cleanly separated: swap real inventory in
+// without touching a line of payment code.
 export interface FlightProvider {
   search(searchIntentId: string, constraints: SearchConstraints): Promise<Flight[]>;
   enrich(searchIntentId: string, offerIds: string[]): Promise<Flight[]>;

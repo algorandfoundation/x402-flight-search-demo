@@ -154,6 +154,11 @@ export function createApp(deps: CreateAppDeps = {}): Express {
   app.use(cors({ origin: config.clientOrigin }));
   app.use(express.json());
 
+  // ═══ DEMO POINT 1 — a route becomes "payment required" (see DEMO_WALKTHROUGH.md §3) ═══
+  // Gating is declarative middleware, not code in the handler. An unpaid request
+  // to a route in buildRoutes() gets a 402 + the machine-readable price (in the
+  // PAYMENT-REQUIRED response header) HERE, and never reaches the handler below.
+  //
   // Payment gating runs before the route handlers. Unpaid gated routes get a
   // 402 here; paid (or replay-aborted) requests fall through to the handlers
   // (or get a 403 from the replay hook).

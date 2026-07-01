@@ -22,6 +22,11 @@ export * from './score.js';
  * (micro-USDC math happens with BigInt elsewhere).
  */
 
+// ═══ DEMO POINT 4 — one typed contract (see DEMO_WALKTHROUGH.md §3) ═══
+// The zod schemas below are the SINGLE source of truth for the shapes the agent,
+// the server, and the UI all exchange — so the wire format can't drift between
+// them. Note money is kept as STRINGS (atomic micro-USDC), never floats.
+
 // ---------------------------------------------------------------------------
 // Search constraints (shared by the search tool input and the response panel)
 // ---------------------------------------------------------------------------

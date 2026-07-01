@@ -61,6 +61,12 @@ export const config = {
   port: Number(process.env.PORT ?? 8787),
   clientOrigin: process.env.CLIENT_ORIGIN ?? 'http://localhost:5173',
 
+  // ═══ DEMO POINT 6 — the facilitator + fee abstraction (see DEMO_WALKTHROUGH.md §5) ═══
+  // The resource server does NO chain work: it forwards payments to this hosted
+  // facilitator to verify + settle. And feePayerAddress (below) is the
+  // facilitator's wallet — it pays the network fee, so the AGENT needs USDC to
+  // spend but no ALGO to transact ("fee abstraction").
+  //
   // x402 facilitator (GoPlausible testnet facilitator by default).
   facilitatorUrl: process.env.FACILITATOR_URL ?? 'https://facilitator.goplausible.xyz',
 

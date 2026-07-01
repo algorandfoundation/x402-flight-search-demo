@@ -38,6 +38,11 @@ export function buildSystemPrompt(params: SystemPromptParams): string {
     currency
   } = params;
 
+  // ═══ DEMO POINT 5 — the agent's economics (see DEMO_WALKTHROUGH.md §4) ═══
+  // Two-tier pricing is the whole idea: search is cheap ($0.01) and returns
+  // UN-priced candidates; enrich costs $0.02/offer to reveal confirmed price +
+  // carbon. So the agent only pays to confirm offers that could actually win —
+  // spending the least that still answers the request, under the hard cap.
   const cap = microToUsd(budgetCapMicroUsdc);
   const searchPrice = microToUsd(searchPriceMicroUsdc);
   const enrichUnit = microToUsd(enrichUnitPriceMicroUsdc);
