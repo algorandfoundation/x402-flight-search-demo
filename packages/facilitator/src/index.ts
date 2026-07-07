@@ -1,48 +1,157 @@
-/**
- * BUILD-YOUR-OWN FACILITATOR (intentional placeholder).
- *
- * A facilitator is the x402 role that VERIFIES a client's signed payment and
- * SETTLES it on-chain, so the resource server never touches a blockchain SDK.
- * This demo does NOT run its own — it points at a hosted facilitator via
- * `FACILITATOR_URL` (see `.env.example` and `packages/server/src/app.ts`), which
- * is why the whole payment flow already works end-to-end without this package.
- *
- * This file is the starting point if you want to run your own instead. The two
- * endpoints below return `501 Not Implemented` on purpose. To make them real:
- *
- *   1. Implement `/verify` and `/settle` with `@x402/avm/exact/facilitator`
- *      (`new ExactAvmScheme(facilitatorSigner)`) — the facilitator co-signs the
- *      fee-payer transaction and submits the group to Algorand.
- *   2. Give this server a funded fee-payer wallet (it pays the network fee on
- *      the buyer's behalf — that is x402's "fee abstraction").
- *   3. Point the resource server at it: set `FACILITATOR_URL` to this server's
- *      address (and pick a free port below — the default collides with the
- *      agent server, which is fine only because this stub isn't normally run).
- *
- * See the `algorand-x402-typescript` skill for a complete facilitator example.
- */
-import 'dotenv/config';
+import { config as loadEnv } from 'dotenv';
 import express from 'express';
+import { fileURLToPath } from 'node:url';
+import { x402Facilitator } from '@x402/core/facilitator';
+import {
+  type PaymentPayload,
+  type PaymentRequirements,
+  type Network,
+  type SettleResponse,
+  type VerifyResponse
+} from '@x402/core/types';
+import { toFacilitatorAvmSigner } from '@x402/avm';
+import { ExactAvmScheme } from '@x402/avm/exact/facilitator';
+import { DemoSelfPayExactAvmScheme } from './demo-self-pay-scheme.js';
+import {
+  seedFromMnemonic
+} from '@algorandfoundation/algokit-utils/algo25';
+import {
+  ed25519SigningKeyFromWrappedSecret,
+  type WrappedEd25519Seed
+} from '@algorandfoundation/algokit-utils/crypto';
+
+loadEnv({ path: fileURLToPath(new URL('../../../.env', import.meta.url)) });
+
+const ALGORAND_TESTNET_CAIP2: Network =
+  (process.env.ALGORAND_TESTNET_CAIP2 ??
+    'algorand:SGO1GKSzyE7IEPItTxCByw9x8FmnrCDexi9/cOUJOiI=') as Network;
 
 const app = express();
-const port = Number(process.env.FACILITATOR_PORT ?? 8788);
+const port = Number(process.env.FACILITATOR_PORT ?? 4022);
 
 app.use(express.json());
 
-app.get('/health', (_req, res) => {
-  res.json({ ok: true, service: 'x402-facilitator-scaffold' });
-});
+async function main(): Promise<void> {
+  const mnemonic = process.env.FACILITATOR_AVM_MNEMONIC ?? process.env.AVM_MNEMONIC;
+  if (!mnemonic) {
+    throw new Error('Missing FACILITATOR_AVM_MNEMONIC or AVM_MNEMONIC');
+  }
 
-app.post('/verify', (_req, res) => {
-  // Placeholder — implement payment verification here (see the file header).
-  res.status(501).json({ error: 'facilitator verification not implemented' });
-});
+  const secretKey = await getSecretKeyFromMnemonic(mnemonic);
+  const signer = toFacilitatorAvmSigner(secretKey);
+  const address = signer.getAddresses()[0];
 
-app.post('/settle', (_req, res) => {
-  // Placeholder — implement on-chain settlement here (see the file header).
-  res.status(501).json({ error: 'facilitator settlement not implemented' });
-});
+  const facilitator = new x402Facilitator()
+    .onAfterSettle(async (context) => {
+      console.log(`[facilitator] settled transaction: ${context.result.transaction}`);
+    })
+    .onVerifyFailure(async (context) => {
+      console.warn('[facilitator] verify failure', context);
+    })
+    .onSettleFailure(async (context) => {
+      console.warn('[facilitator] settle failure', context);
+    });
 
-app.listen(port, () => {
-  console.log(`Facilitator scaffold listening on http://localhost:${port}`);
+  const allowSelfPayment = process.env.FACILITATOR_ALLOW_SELF_PAYMENT === '1';
+  facilitator.register(
+    ALGORAND_TESTNET_CAIP2,
+    allowSelfPayment ? new DemoSelfPayExactAvmScheme(signer) : new ExactAvmScheme(signer)
+  );
+
+  app.get('/health', (_req, res) => {
+    res.json({ ok: true, service: 'x402-local-facilitator', address });
+  });
+
+  app.get('/supported', (_req, res) => {
+    try {
+      res.json(facilitator.getSupported());
+    } catch (err) {
+      res.status(500).json({ error: messageFrom(err) });
+    }
+  });
+
+  app.post('/verify', async (req, res) => {
+    try {
+      const { paymentPayload, paymentRequirements } = req.body as {
+        paymentPayload?: PaymentPayload;
+        paymentRequirements?: PaymentRequirements;
+      };
+
+      if (!paymentPayload || !paymentRequirements) {
+        res.status(400).json({ error: 'Missing paymentPayload or paymentRequirements' });
+        return;
+      }
+
+      const response: VerifyResponse = await facilitator.verify(
+        paymentPayload,
+        paymentRequirements
+      );
+      res.json(response);
+    } catch (err) {
+      res.status(500).json({ error: messageFrom(err) });
+    }
+  });
+
+  app.post('/settle', async (req, res) => {
+    try {
+      const { paymentPayload, paymentRequirements } = req.body as {
+        paymentPayload?: PaymentPayload;
+        paymentRequirements?: PaymentRequirements;
+      };
+
+      if (!paymentPayload || !paymentRequirements) {
+        res.status(400).json({ error: 'Missing paymentPayload or paymentRequirements' });
+        return;
+      }
+
+      const response: SettleResponse = await facilitator.settle(
+        paymentPayload,
+        paymentRequirements
+      );
+      res.json(response);
+    } catch (err) {
+      const message = messageFrom(err);
+      if (message.includes('Settlement aborted:')) {
+        res.json({
+          success: false,
+          transaction: '',
+          errorReason: message.replace('Settlement aborted: ', ''),
+          network: req.body?.paymentPayload?.network ?? 'unknown'
+        } satisfies SettleResponse);
+        return;
+      }
+      res.status(500).json({ error: message });
+    }
+  });
+
+  app.listen(port, () => {
+    console.log(`Local facilitator listening on http://localhost:${port}`);
+    console.log(`Local facilitator account: ${address}`);
+    if (allowSelfPayment) {
+      console.warn('Local facilitator self-payment mode is enabled for demo use only.');
+    }
+  });
+}
+
+function messageFrom(err: unknown): string {
+  return err instanceof Error ? err.message : String(err);
+}
+
+async function getSecretKeyFromMnemonic(mnemonic: string): Promise<string> {
+  const seed = seedFromMnemonic(mnemonic);
+  const seedCopy = new Uint8Array(seed);
+  const wrappedSeed: WrappedEd25519Seed = {
+    unwrapEd25519Seed: async () => seed,
+    wrapEd25519Seed: async () => {}
+  };
+  const wrappedSecret = await ed25519SigningKeyFromWrappedSecret(wrappedSeed);
+  return Buffer.concat([
+    Buffer.from(seedCopy),
+    Buffer.from(wrappedSecret.ed25519Pubkey)
+  ]).toString('base64');
+}
+
+void main().catch((err) => {
+  console.error(messageFrom(err));
+  process.exit(1);
 });

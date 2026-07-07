@@ -10,6 +10,9 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
+    "@algorandfoundation/algokit-utils": "10.0.0-alpha.46",
+    "@x402/avm": "^2.16.0",
+    "@x402/core": "^2.16.0",
     "dotenv": "^16.4.7",
     "express": "^4.21.2"
   },

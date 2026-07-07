@@ -63,6 +63,10 @@ export const config = {
 
   // x402 facilitator (GoPlausible testnet facilitator by default).
   facilitatorUrl: process.env.FACILITATOR_URL ?? 'https://facilitator.goplausible.xyz',
+  // Optional backup facilitator. Leave unset for the current hosted-only path.
+  // When set, the resource server tries FACILITATOR_URL first and only retries
+  // this URL if verify/settle throws or returns a non-success response.
+  facilitatorFallbackUrl: process.env.FACILITATOR_FALLBACK_URL?.trim() || undefined,
 
   // Merchant (resource server) receive address = `payTo`. Distinct MERCHANT_ADDRESS
   // when set (real buyer→merchant USDC movement), else the buyer wallet

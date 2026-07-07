@@ -17,7 +17,6 @@ import cors from 'cors';
 import express, { type Express } from 'express';
 import { x402HTTPResourceServer, paymentMiddlewareFromHTTPServer } from '@x402/express';
 import {
-  HTTPFacilitatorClient,
   x402ResourceServer,
   type FacilitatorClient,
   type RoutesConfig,
@@ -28,6 +27,7 @@ import { ExactAvmScheme } from '@x402/avm/exact/server';
 import { decodeSignedTransaction } from 'algosdk';
 import { config } from './config.js';
 import { makeSearchHandler, makeEnrichHandler } from './handlers/flights.js';
+import { createFacilitatorClient } from './facilitator.js';
 import { resolveProvider, type FlightProvider } from './providers/index.js';
 
 /**
@@ -95,8 +95,7 @@ export interface CreateAppDeps {
 }
 
 export function createApp(deps: CreateAppDeps = {}): Express {
-  const facilitatorClient =
-    deps.facilitatorClient ?? new HTTPFacilitatorClient({ url: config.facilitatorUrl });
+  const facilitatorClient = deps.facilitatorClient ?? createFacilitatorClient();
   const provider = deps.provider ?? resolveProvider();
 
   const resourceServer = new x402ResourceServer(facilitatorClient).register(
