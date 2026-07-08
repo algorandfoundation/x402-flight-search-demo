@@ -55,6 +55,7 @@ export type SearchConstraints = z.infer<typeof SearchConstraintsSchema>;
 // Paid tool inputs
 // ---------------------------------------------------------------------------
 
+// 4.1
 /** Input to the paid `search_flights` tool (cheap tier). */
 export const SearchToolInputSchema = z.object({
   searchIntentId: z.string(),
@@ -104,6 +105,7 @@ export const CarbonSchema = z.object({
 });
 export type Carbon = z.infer<typeof CarbonSchema>;
 
+// 4.2
 export const FlightSchema = z.object({
   id: z.string(),
   airline: z.string(),
@@ -154,6 +156,7 @@ export const StoppedReasonSchema = z.enum([
 ]);
 export type StoppedReason = z.infer<typeof StoppedReasonSchema>;
 
+// 4.3
 export const PaymentSummarySchema = z.object({
   currency: z.string(),
   cap: z.string(),
