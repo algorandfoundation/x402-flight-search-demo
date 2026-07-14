@@ -1,0 +1,2813 @@
+[
+  {
+    "total_emissions_kg": "128",
+    "intended_total_amount": "123.87",
+    "intended_services": null,
+    "intended_base_amount": "104.97",
+    "available_airline_credit_ids": [],
+    "payment_requirements": {
+      "requires_instant_payment": false,
+      "price_guarantee_expires_at": "2026-07-02T18:53:27Z",
+      "payment_required_by": "2026-07-03T18:53:27Z"
+    },
+    "supported_passenger_identity_document_types": [
+      "passport",
+      "known_traveler_number",
+      "passenger_redress_number"
+    ],
+    "passenger_identity_documents_required": false,
+    "tax_currency": "USD",
+    "available_services": null,
+    "supported_loyalty_programmes": [],
+    "private_fares": [],
+    "tax_amount": "18.90",
+    "base_amount": "104.97",
+    "base_currency": "USD",
+    "total_currency": "USD",
+    "live_mode": false,
+    "total_amount": "123.87",
+    "created_at": "2026-06-30T18:53:27.069555Z",
+    "slices": [
+      {
+        "comparison_key": "AfAeYg==",
+        "ngs_shelf": 1,
+        "destination_type": "airport",
+        "origin_type": "airport",
+        "fare_brand_name": "Basic",
+        "segments": [
+          {
+            "origin_terminal": "2",
+            "destination_terminal": "1",
+            "aircraft": null,
+            "departing_at": "2026-07-30T22:27:00",
+            "arriving_at": "2026-07-31T04:47:00",
+            "stops": [],
+            "operating_carrier": {
+              "logo_symbol_url": "https://assets.duffel.com/img/airlines/for-light-background/full-color-logo/ZZ.svg",
+              "logo_lockup_url": null,
+              "conditions_of_carriage_url": "https://duffelairways.com/dummy-url/conditions-of-carriage",
+              "iata_code": "ZZ",
+              "name": "Duffel Airways",
+              "id": "arl_00009VME7D6ivUu8dn35WK"
+            },
+            "marketing_carrier": {
+              "logo_symbol_url": "https://assets.duffel.com/img/airlines/for-light-background/full-color-logo/ZZ.svg",
+              "logo_lockup_url": null,
+              "conditions_of_carriage_url": "https://duffelairways.com/dummy-url/conditions-of-carriage",
+              "iata_code": "ZZ",
+              "name": "Duffel Airways",
+              "id": "arl_00009VME7D6ivUu8dn35WK"
+            },
+            "operating_carrier_flight_number": "9465",
+            "marketing_carrier_flight_number": "9465",
+            "passengers": [
+              {
+                "baggages": [
+                  {
+                    "quantity": 1,
+                    "type": "checked"
+                  },
+                  {
+                    "quantity": 1,
+                    "type": "carry_on"
+                  }
+                ],
+                "cabin_class_marketing_name": "Economy",
+                "passenger_id": "pas_0000B7rrBkuHirY3yrdDIQ",
+                "cabin": {
+                  "amenities": {
+                    "seat": {
+                      "pitch": "30",
+                      "legroom": "n/a",
+                      "type": null
+                    },
+                    "wifi": {
+                      "cost": "paid",
+                      "available": true
+                    },
+                    "power": {
+                      "available": true
+                    }
+                  },
+                  "marketing_name": "Economy",
+                  "name": "economy"
+                },
+                "cabin_class": "economy",
+                "fare_basis_code": "Y20LGTN2"
+              }
+            ],
+            "distance": "2815.6698083472384",
+            "media": [],
+            "duration": "PT4H20M",
+            "destination": {
+              "city_name": "Boston",
+              "icao_code": "KBOS",
+              "iata_city_code": "BOS",
+              "iata_country_code": "US",
+              "iata_code": "BOS",
+              "latitude": 42.364956,
+              "longitude": -71.007381,
+              "city": {
+                "city_name": null,
+                "icao_code": null,
+                "iata_city_code": "BOS",
+                "iata_country_code": "US",
+                "iata_code": "BOS",
+                "latitude": null,
+                "longitude": null,
+                "time_zone": null,
+                "type": "city",
+                "name": "Boston",
+                "id": "cit_bos_us"
+              },
+              "time_zone": "America/New_York",
+              "type": "airport",
+              "name": "General Edward Lawrence Logan International Airport",
+              "id": "arp_bos_us"
+            },
+            "origin": {
+              "city_name": "Denver",
+              "icao_code": "KDEN",
+              "iata_city_code": "DEN",
+              "iata_country_code": "US",
+              "iata_code": "DEN",
+              "latitude": 39.858897,
+              "longitude": -104.673367,
+              "city": {
+                "city_name": null,
+                "icao_code": null,
+                "iata_city_code": "DEN",
+                "iata_country_code": "US",
+                "iata_code": "DEN",
+                "latitude": null,
+                "longitude": null,
+                "time_zone": null,
+                "type": "city",
+                "name": "Denver",
+                "id": "cit_den_us"
+              },
+              "time_zone": "America/Denver",
+              "type": "airport",
+              "name": "Denver International Airport",
+              "id": "arp_den_us"
+            },
+            "id": "seg_0000B7rrBl8uMsYDN7ztDM"
+          }
+        ],
+        "conditions": {
+          "change_before_departure": {
+            "penalty_currency": null,
+            "penalty_amount": null,
+            "allowed": false
+          },
+          "priority_check_in": null,
+          "priority_boarding": null,
+          "advance_seat_selection": null
+        },
+        "duration": "PT4H20M",
+        "destination": {
+          "city_name": "Boston",
+          "icao_code": "KBOS",
+          "iata_city_code": "BOS",
+          "iata_country_code": "US",
+          "iata_code": "BOS",
+          "latitude": 42.364956,
+          "longitude": -71.007381,
+          "city": {
+            "city_name": null,
+            "icao_code": null,
+            "iata_city_code": "BOS",
+            "iata_country_code": "US",
+            "iata_code": "BOS",
+            "latitude": null,
+            "longitude": null,
+            "time_zone": null,
+            "type": "city",
+            "name": "Boston",
+            "id": "cit_bos_us"
+          },
+          "time_zone": "America/New_York",
+          "type": "airport",
+          "name": "General Edward Lawrence Logan International Airport",
+          "id": "arp_bos_us"
+        },
+        "origin": {
+          "city_name": "Denver",
+          "icao_code": "KDEN",
+          "iata_city_code": "DEN",
+          "iata_country_code": "US",
+          "iata_code": "DEN",
+          "latitude": 39.858897,
+          "longitude": -104.673367,
+          "city": {
+            "city_name": null,
+            "icao_code": null,
+            "iata_city_code": "DEN",
+            "iata_country_code": "US",
+            "iata_code": "DEN",
+            "latitude": null,
+            "longitude": null,
+            "time_zone": null,
+            "type": "city",
+            "name": "Denver",
+            "id": "cit_den_us"
+          },
+          "time_zone": "America/Denver",
+          "type": "airport",
+          "name": "Denver International Airport",
+          "id": "arp_den_us"
+        },
+        "id": "sli_0000B7rrBl8uMsYDN7ztDN"
+      }
+    ],
+    "passengers": [
+      {
+        "loyalty_programme_accounts": [],
+        "fare_type": null,
+        "family_name": null,
+        "given_name": null,
+        "age": null,
+        "type": "adult",
+        "id": "pas_0000B7rrBkuHirY3yrdDIQ"
+      }
+    ],
+    "conditions": {
+      "refund_before_departure": {
+        "penalty_currency": "USD",
+        "penalty_amount": "20.00",
+        "allowed": true
+      },
+      "change_before_departure": {
+        "penalty_currency": null,
+        "penalty_amount": null,
+        "allowed": false
+      }
+    },
+    "updated_at": "2026-06-30T18:53:27.069555Z",
+    "expires_at": "2026-06-30T19:23:27.069557Z",
+    "partial": false,
+    "owner": {
+      "logo_symbol_url": "https://assets.duffel.com/img/airlines/for-light-background/full-color-logo/ZZ.svg",
+      "logo_lockup_url": null,
+      "conditions_of_carriage_url": "https://duffelairways.com/dummy-url/conditions-of-carriage",
+      "iata_code": "ZZ",
+      "name": "Duffel Airways",
+      "id": "arl_00009VME7D6ivUu8dn35WK"
+    },
+    "id": "off_0000B7rrBl8uMsYDN7ztDO"
+  },
+  {
+    "total_emissions_kg": "471",
+    "intended_total_amount": "125.50",
+    "intended_services": null,
+    "intended_base_amount": "106.36",
+    "available_airline_credit_ids": [],
+    "payment_requirements": {
+      "requires_instant_payment": false,
+      "price_guarantee_expires_at": "2026-07-02T18:53:27Z",
+      "payment_required_by": "2026-07-03T18:53:27Z"
+    },
+    "supported_passenger_identity_document_types": [
+      "passport",
+      "known_traveler_number",
+      "passenger_redress_number"
+    ],
+    "passenger_identity_documents_required": false,
+    "tax_currency": "USD",
+    "available_services": null,
+    "supported_loyalty_programmes": [
+      "AA",
+      "AS",
+      "CX",
+      "MH",
+      "BA",
+      "AY",
+      "UL",
+      "QF",
+      "IB",
+      "JM",
+      "QR",
+      "UM",
+      "RJ",
+      "AT"
+    ],
+    "private_fares": [],
+    "tax_amount": "19.14",
+    "base_amount": "106.36",
+    "base_currency": "USD",
+    "total_currency": "USD",
+    "live_mode": false,
+    "total_amount": "125.50",
+    "created_at": "2026-06-30T18:53:27.072130Z",
+    "slices": [
+      {
+        "comparison_key": "AjvYIA==",
+        "ngs_shelf": 1,
+        "destination_type": "airport",
+        "origin_type": "airport",
+        "fare_brand_name": "Basic",
+        "segments": [
+          {
+            "origin_terminal": "2",
+            "destination_terminal": "1",
+            "aircraft": null,
+            "departing_at": "2026-07-30T22:27:00",
+            "arriving_at": "2026-07-31T04:47:00",
+            "stops": [],
+            "operating_carrier": {
+              "logo_symbol_url": "https://assets.duffel.com/img/airlines/for-light-background/full-color-logo/BA.svg",
+              "logo_lockup_url": "https://assets.duffel.com/img/airlines/for-light-background/full-color-lockup/BA.svg",
+              "conditions_of_carriage_url": "https://www.britishairways.com/en-gb/information/legal/british-airways/general-conditions-of-carriage",
+              "iata_code": "BA",
+              "name": "British Airways",
+              "id": "arl_00009VME7DBKeMags5CliQ"
+            },
+            "marketing_carrier": {
+              "logo_symbol_url": "https://assets.duffel.com/img/airlines/for-light-background/full-color-logo/BA.svg",
+              "logo_lockup_url": "https://assets.duffel.com/img/airlines/for-light-background/full-color-lockup/BA.svg",
+              "conditions_of_carriage_url": "https://www.britishairways.com/en-gb/information/legal/british-airways/general-conditions-of-carriage",
+              "iata_code": "BA",
+              "name": "British Airways",
+              "id": "arl_00009VME7DBKeMags5CliQ"
+            },
+            "operating_carrier_flight_number": "0117",
+            "marketing_carrier_flight_number": "0117",
+            "passengers": [
+              {
+                "baggages": [
+                  {
+                    "quantity": 1,
+                    "type": "checked"
+                  },
+                  {
+                    "quantity": 1,
+                    "type": "carry_on"
+                  }
+                ],
+                "cabin_class_marketing_name": "Economy",
+                "passenger_id": "pas_0000B7rrBkuHirY3yrdDIQ",
+                "cabin": {
+                  "amenities": {
+                    "seat": {
+                      "pitch": "30",
+                      "legroom": "n/a",
+                      "type": null
+                    },
+                    "wifi": {
+                      "cost": "paid",
+                      "available": true
+                    },
+                    "power": {
+                      "available": true
+                    }
+                  },
+                  "marketing_name": "Economy",
+                  "name": "economy"
+                },
+                "cabin_class": "economy",
+                "fare_basis_code": "Y20LGTN2"
+              }
+            ],
+            "distance": "2815.6698083472384",
+            "media": [],
+            "duration": "PT4H20M",
+            "destination": {
+              "city_name": "Boston",
+              "icao_code": "KBOS",
+              "iata_city_code": "BOS",
+              "iata_country_code": "US",
+              "iata_code": "BOS",
+              "latitude": 42.364956,
+              "longitude": -71.007381,
+              "city": {
+                "city_name": null,
+                "icao_code": null,
+                "iata_city_code": "BOS",
+                "iata_country_code": "US",
+                "iata_code": "BOS",
+                "latitude": null,
+                "longitude": null,
+                "time_zone": null,
+                "type": "city",
+                "name": "Boston",
+                "id": "cit_bos_us"
+              },
+              "time_zone": "America/New_York",
+              "type": "airport",
+              "name": "General Edward Lawrence Logan International Airport",
+              "id": "arp_bos_us"
+            },
+            "origin": {
+              "city_name": "Denver",
+              "icao_code": "KDEN",
+              "iata_city_code": "DEN",
+              "iata_country_code": "US",
+              "iata_code": "DEN",
+              "latitude": 39.858897,
+              "longitude": -104.673367,
+              "city": {
+                "city_name": null,
+                "icao_code": null,
+                "iata_city_code": "DEN",
+                "iata_country_code": "US",
+                "iata_code": "DEN",
+                "latitude": null,
+                "longitude": null,
+                "time_zone": null,
+                "type": "city",
+                "name": "Denver",
+                "id": "cit_den_us"
+              },
+              "time_zone": "America/Denver",
+              "type": "airport",
+              "name": "Denver International Airport",
+              "id": "arp_den_us"
+            },
+            "id": "seg_0000B7rrBl9yIvOxQQUjs8"
+          }
+        ],
+        "conditions": {
+          "change_before_departure": {
+            "penalty_currency": "USD",
+            "penalty_amount": "20.00",
+            "allowed": true
+          },
+          "priority_check_in": null,
+          "priority_boarding": null,
+          "advance_seat_selection": null
+        },
+        "duration": "PT4H20M",
+        "destination": {
+          "city_name": "Boston",
+          "icao_code": "KBOS",
+          "iata_city_code": "BOS",
+          "iata_country_code": "US",
+          "iata_code": "BOS",
+          "latitude": 42.364956,
+          "longitude": -71.007381,
+          "city": {
+            "city_name": null,
+            "icao_code": null,
+            "iata_city_code": "BOS",
+            "iata_country_code": "US",
+            "iata_code": "BOS",
+            "latitude": null,
+            "longitude": null,
+            "time_zone": null,
+            "type": "city",
+            "name": "Boston",
+            "id": "cit_bos_us"
+          },
+          "time_zone": "America/New_York",
+          "type": "airport",
+          "name": "General Edward Lawrence Logan International Airport",
+          "id": "arp_bos_us"
+        },
+        "origin": {
+          "city_name": "Denver",
+          "icao_code": "KDEN",
+          "iata_city_code": "DEN",
+          "iata_country_code": "US",
+          "iata_code": "DEN",
+          "latitude": 39.858897,
+          "longitude": -104.673367,
+          "city": {
+            "city_name": null,
+            "icao_code": null,
+            "iata_city_code": "DEN",
+            "iata_country_code": "US",
+            "iata_code": "DEN",
+            "latitude": null,
+            "longitude": null,
+            "time_zone": null,
+            "type": "city",
+            "name": "Denver",
+            "id": "cit_den_us"
+          },
+          "time_zone": "America/Denver",
+          "type": "airport",
+          "name": "Denver International Airport",
+          "id": "arp_den_us"
+        },
+        "id": "sli_0000B7rrBl9yIvOxQQUjs9"
+      }
+    ],
+    "passengers": [
+      {
+        "loyalty_programme_accounts": [],
+        "fare_type": null,
+        "family_name": null,
+        "given_name": null,
+        "age": null,
+        "type": "adult",
+        "id": "pas_0000B7rrBkuHirY3yrdDIQ"
+      }
+    ],
+    "conditions": {
+      "refund_before_departure": {
+        "penalty_currency": "USD",
+        "penalty_amount": "20.00",
+        "allowed": true
+      },
+      "change_before_departure": {
+        "penalty_currency": "USD",
+        "penalty_amount": "20.00",
+        "allowed": true
+      }
+    },
+    "updated_at": "2026-06-30T18:53:27.072130Z",
+    "expires_at": "2026-06-30T19:23:27.072133Z",
+    "partial": false,
+    "owner": {
+      "logo_symbol_url": "https://assets.duffel.com/img/airlines/for-light-background/full-color-logo/BA.svg",
+      "logo_lockup_url": "https://assets.duffel.com/img/airlines/for-light-background/full-color-lockup/BA.svg",
+      "conditions_of_carriage_url": "https://www.britishairways.com/en-gb/information/legal/british-airways/general-conditions-of-carriage",
+      "iata_code": "BA",
+      "name": "British Airways",
+      "id": "arl_00009VME7DBKeMags5CliQ"
+    },
+    "id": "off_0000B7rrBl9yIvOxQQUjsA"
+  },
+  {
+    "total_emissions_kg": "315",
+    "intended_total_amount": "353.20",
+    "intended_services": null,
+    "intended_base_amount": "305.12",
+    "available_airline_credit_ids": [],
+    "payment_requirements": {
+      "requires_instant_payment": false,
+      "price_guarantee_expires_at": null,
+      "payment_required_by": "2026-07-01T03:59:00Z"
+    },
+    "supported_passenger_identity_document_types": [
+      "known_traveler_number",
+      "passenger_redress_number",
+      "passport"
+    ],
+    "passenger_identity_documents_required": false,
+    "tax_currency": "USD",
+    "available_services": null,
+    "supported_loyalty_programmes": [
+      "AA",
+      "AS",
+      "CX",
+      "MH",
+      "BA",
+      "AY",
+      "UL",
+      "QF",
+      "IB",
+      "JM",
+      "QR",
+      "UM",
+      "RJ",
+      "AT"
+    ],
+    "private_fares": [],
+    "tax_amount": "48.08",
+    "base_amount": "305.12",
+    "base_currency": "USD",
+    "total_currency": "USD",
+    "live_mode": false,
+    "total_amount": "353.20",
+    "created_at": "2026-06-30T18:53:27.646281Z",
+    "slices": [
+      {
+        "comparison_key": "BNRhPg==",
+        "ngs_shelf": 1,
+        "destination_type": "airport",
+        "origin_type": "airport",
+        "fare_brand_name": "Saver",
+        "segments": [
+          {
+            "origin_terminal": null,
+            "destination_terminal": null,
+            "aircraft": {
+              "iata_code": "73J",
+              "name": "Boeing 737-900 (winglets)/BBJ3",
+              "id": "arc_00009VMF8AhBTmADP77oj8"
+            },
+            "departing_at": "2026-07-30T12:55:00",
+            "arriving_at": "2026-07-30T14:53:00",
+            "stops": [],
+            "operating_carrier": {
+              "logo_symbol_url": "https://assets.duffel.com/img/airlines/for-light-background/full-color-logo/AS.svg",
+              "logo_lockup_url": "https://assets.duffel.com/img/airlines/for-light-background/full-color-lockup/AS.svg",
+              "conditions_of_carriage_url": "https://www.alaskaair.com/content/legal/contract-of-carriage/rule-1",
+              "iata_code": "AS",
+              "name": "Alaska Airlines",
+              "id": "arl_00009VME7DAch01WpssCcN"
+            },
+            "marketing_carrier": {
+              "logo_symbol_url": "https://assets.duffel.com/img/airlines/for-light-background/full-color-logo/AS.svg",
+              "logo_lockup_url": "https://assets.duffel.com/img/airlines/for-light-background/full-color-lockup/AS.svg",
+              "conditions_of_carriage_url": "https://www.alaskaair.com/content/legal/contract-of-carriage/rule-1",
+              "iata_code": "AS",
+              "name": "Alaska Airlines",
+              "id": "arl_00009VME7DAch01WpssCcN"
+            },
+            "operating_carrier_flight_number": "0381",
+            "marketing_carrier_flight_number": "0381",
+            "passengers": [
+              {
+                "baggages": [
+                  {
+                    "quantity": 1,
+                    "type": "carry_on"
+                  }
+                ],
+                "cabin_class_marketing_name": "Economy",
+                "passenger_id": "pas_0000B7rrBkuHirY3yrdDIQ",
+                "cabin": {
+                  "amenities": {
+                    "seat": {
+                      "pitch": "31",
+                      "legroom": "standard",
+                      "type": "standard"
+                    },
+                    "wifi": {
+                      "cost": "paid",
+                      "available": true
+                    },
+                    "power": {
+                      "available": true
+                    }
+                  },
+                  "marketing_name": "Economy",
+                  "name": "economy"
+                },
+                "cabin_class": "economy",
+                "fare_basis_code": "SH0OAJBN"
+              }
+            ],
+            "distance": null,
+            "media": [],
+            "duration": "PT2H58M",
+            "destination": {
+              "city_name": "Seattle",
+              "icao_code": "KSEA",
+              "iata_city_code": "SEA",
+              "iata_country_code": "US",
+              "iata_code": "SEA",
+              "latitude": 47.449625,
+              "longitude": -122.308907,
+              "city": {
+                "city_name": null,
+                "icao_code": null,
+                "iata_city_code": "SEA",
+                "iata_country_code": "US",
+                "iata_code": "SEA",
+                "latitude": null,
+                "longitude": null,
+                "time_zone": null,
+                "type": "city",
+                "name": "Seattle",
+                "id": "cit_sea_us"
+              },
+              "time_zone": "America/Los_Angeles",
+              "type": "airport",
+              "name": "Seattle-Tacoma International Airport",
+              "id": "arp_sea_us"
+            },
+            "origin": {
+              "city_name": "Denver",
+              "icao_code": "KDEN",
+              "iata_city_code": "DEN",
+              "iata_country_code": "US",
+              "iata_code": "DEN",
+              "latitude": 39.858897,
+              "longitude": -104.673367,
+              "city": {
+                "city_name": null,
+                "icao_code": null,
+                "iata_city_code": "DEN",
+                "iata_country_code": "US",
+                "iata_code": "DEN",
+                "latitude": null,
+                "longitude": null,
+                "time_zone": null,
+                "type": "city",
+                "name": "Denver",
+                "id": "cit_den_us"
+              },
+              "time_zone": "America/Denver",
+              "type": "airport",
+              "name": "Denver International Airport",
+              "id": "arp_den_us"
+            },
+            "id": "seg_0000B7rrBoSA3kjZdi1o8m"
+          },
+          {
+            "origin_terminal": null,
+            "destination_terminal": null,
+            "aircraft": {
+              "iata_code": "7M9",
+              "name": "Boeing 737 MAX 9 / BBJ MAX 9",
+              "id": "arc_00009oBdrPis4D1mAnkllc"
+            },
+            "departing_at": "2026-07-30T15:36:00",
+            "arriving_at": "2026-07-30T23:59:00",
+            "stops": [],
+            "operating_carrier": {
+              "logo_symbol_url": "https://assets.duffel.com/img/airlines/for-light-background/full-color-logo/AS.svg",
+              "logo_lockup_url": "https://assets.duffel.com/img/airlines/for-light-background/full-color-lockup/AS.svg",
+              "conditions_of_carriage_url": "https://www.alaskaair.com/content/legal/contract-of-carriage/rule-1",
+              "iata_code": "AS",
+              "name": "Alaska Airlines",
+              "id": "arl_00009VME7DAch01WpssCcN"
+            },
+            "marketing_carrier": {
+              "logo_symbol_url": "https://assets.duffel.com/img/airlines/for-light-background/full-color-logo/AS.svg",
+              "logo_lockup_url": "https://assets.duffel.com/img/airlines/for-light-background/full-color-lockup/AS.svg",
+              "conditions_of_carriage_url": "https://www.alaskaair.com/content/legal/contract-of-carriage/rule-1",
+              "iata_code": "AS",
+              "name": "Alaska Airlines",
+              "id": "arl_00009VME7DAch01WpssCcN"
+            },
+            "operating_carrier_flight_number": "0460",
+            "marketing_carrier_flight_number": "0460",
+            "passengers": [
+              {
+                "baggages": [
+                  {
+                    "quantity": 1,
+                    "type": "carry_on"
+                  }
+                ],
+                "cabin_class_marketing_name": "Economy",
+                "passenger_id": "pas_0000B7rrBkuHirY3yrdDIQ",
+                "cabin": {
+                  "amenities": {
+                    "seat": {
+                      "pitch": "31",
+                      "legroom": "standard",
+                      "type": "standard"
+                    },
+                    "wifi": {
+                      "cost": "paid",
+                      "available": true
+                    },
+                    "power": {
+                      "available": true
+                    }
+                  },
+                  "marketing_name": "Economy",
+                  "name": "economy"
+                },
+                "cabin_class": "economy",
+                "fare_basis_code": "SH0OAJBN"
+              }
+            ],
+            "distance": null,
+            "media": [],
+            "duration": "PT5H23M",
+            "destination": {
+              "city_name": "Boston",
+              "icao_code": "KBOS",
+              "iata_city_code": "BOS",
+              "iata_country_code": "US",
+              "iata_code": "BOS",
+              "latitude": 42.364956,
+              "longitude": -71.007381,
+              "city": {
+                "city_name": null,
+                "icao_code": null,
+                "iata_city_code": "BOS",
+                "iata_country_code": "US",
+                "iata_code": "BOS",
+                "latitude": null,
+                "longitude": null,
+                "time_zone": null,
+                "type": "city",
+                "name": "Boston",
+                "id": "cit_bos_us"
+              },
+              "time_zone": "America/New_York",
+              "type": "airport",
+              "name": "General Edward Lawrence Logan International Airport",
+              "id": "arp_bos_us"
+            },
+            "origin": {
+              "city_name": "Seattle",
+              "icao_code": "KSEA",
+              "iata_city_code": "SEA",
+              "iata_country_code": "US",
+              "iata_code": "SEA",
+              "latitude": 47.449625,
+              "longitude": -122.308907,
+              "city": {
+                "city_name": null,
+                "icao_code": null,
+                "iata_city_code": "SEA",
+                "iata_country_code": "US",
+                "iata_code": "SEA",
+                "latitude": null,
+                "longitude": null,
+                "time_zone": null,
+                "type": "city",
+                "name": "Seattle",
+                "id": "cit_sea_us"
+              },
+              "time_zone": "America/Los_Angeles",
+              "type": "airport",
+              "name": "Seattle-Tacoma International Airport",
+              "id": "arp_sea_us"
+            },
+            "id": "seg_0000B7rrBoSA3kjZdi1o8n"
+          }
+        ],
+        "conditions": {
+          "change_before_departure": null,
+          "priority_check_in": null,
+          "priority_boarding": false,
+          "advance_seat_selection": false
+        },
+        "duration": "PT9H4M",
+        "destination": {
+          "city_name": "Boston",
+          "icao_code": "KBOS",
+          "iata_city_code": "BOS",
+          "iata_country_code": "US",
+          "iata_code": "BOS",
+          "latitude": 42.364956,
+          "longitude": -71.007381,
+          "city": {
+            "city_name": null,
+            "icao_code": null,
+            "iata_city_code": "BOS",
+            "iata_country_code": "US",
+            "iata_code": "BOS",
+            "latitude": null,
+            "longitude": null,
+            "time_zone": null,
+            "type": "city",
+            "name": "Boston",
+            "id": "cit_bos_us"
+          },
+          "time_zone": "America/New_York",
+          "type": "airport",
+          "name": "General Edward Lawrence Logan International Airport",
+          "id": "arp_bos_us"
+        },
+        "origin": {
+          "city_name": "Denver",
+          "icao_code": "KDEN",
+          "iata_city_code": "DEN",
+          "iata_country_code": "US",
+          "iata_code": "DEN",
+          "latitude": 39.858897,
+          "longitude": -104.673367,
+          "city": {
+            "city_name": null,
+            "icao_code": null,
+            "iata_city_code": "DEN",
+            "iata_country_code": "US",
+            "iata_code": "DEN",
+            "latitude": null,
+            "longitude": null,
+            "time_zone": null,
+            "type": "city",
+            "name": "Denver",
+            "id": "cit_den_us"
+          },
+          "time_zone": "America/Denver",
+          "type": "airport",
+          "name": "Denver International Airport",
+          "id": "arp_den_us"
+        },
+        "id": "sli_0000B7rrBoSA3kjZdi1o8o"
+      }
+    ],
+    "passengers": [
+      {
+        "loyalty_programme_accounts": [],
+        "fare_type": null,
+        "family_name": null,
+        "given_name": null,
+        "age": null,
+        "type": "adult",
+        "id": "pas_0000B7rrBkuHirY3yrdDIQ"
+      }
+    ],
+    "conditions": {
+      "refund_before_departure": null,
+      "change_before_departure": null
+    },
+    "updated_at": "2026-06-30T18:53:27.646281Z",
+    "expires_at": "2026-06-30T19:53:27.638037Z",
+    "partial": false,
+    "owner": {
+      "logo_symbol_url": "https://assets.duffel.com/img/airlines/for-light-background/full-color-logo/AS.svg",
+      "logo_lockup_url": "https://assets.duffel.com/img/airlines/for-light-background/full-color-lockup/AS.svg",
+      "conditions_of_carriage_url": "https://www.alaskaair.com/content/legal/contract-of-carriage/rule-1",
+      "iata_code": "AS",
+      "name": "Alaska Airlines",
+      "id": "arl_00009VME7DAch01WpssCcN"
+    },
+    "id": "off_0000B7rrBoSW2R19eoC5h2"
+  },
+  {
+    "total_emissions_kg": "315",
+    "intended_total_amount": "428.20",
+    "intended_services": null,
+    "intended_base_amount": "374.88",
+    "available_airline_credit_ids": [],
+    "payment_requirements": {
+      "requires_instant_payment": false,
+      "price_guarantee_expires_at": null,
+      "payment_required_by": "2026-07-01T03:59:00Z"
+    },
+    "supported_passenger_identity_document_types": [
+      "known_traveler_number",
+      "passenger_redress_number",
+      "passport"
+    ],
+    "passenger_identity_documents_required": false,
+    "tax_currency": "USD",
+    "available_services": null,
+    "supported_loyalty_programmes": [
+      "AA",
+      "AS",
+      "CX",
+      "MH",
+      "BA",
+      "AY",
+      "UL",
+      "QF",
+      "IB",
+      "JM",
+      "QR",
+      "UM",
+      "RJ",
+      "AT"
+    ],
+    "private_fares": [],
+    "tax_amount": "53.32",
+    "base_amount": "374.88",
+    "base_currency": "USD",
+    "total_currency": "USD",
+    "live_mode": false,
+    "total_amount": "428.20",
+    "created_at": "2026-06-30T18:53:27.646281Z",
+    "slices": [
+      {
+        "comparison_key": "5QHB",
+        "ngs_shelf": 1,
+        "destination_type": "airport",
+        "origin_type": "airport",
+        "fare_brand_name": "Saver",
+        "segments": [
+          {
+            "origin_terminal": null,
+            "destination_terminal": null,
+            "aircraft": {
+              "iata_code": "7M8",
+              "name": "Boeing 737 MAX 8 / BBJ MAX 8/MAX200",
+              "id": "arc_00009g3mppxYZbG6EEWxlI"
+            },
+            "departing_at": "2026-07-30T18:15:00",
+            "arriving_at": "2026-07-30T20:17:00",
+            "stops": [],
+            "operating_carrier": {
+              "logo_symbol_url": "https://assets.duffel.com/img/airlines/for-light-background/full-color-logo/AS.svg",
+              "logo_lockup_url": "https://assets.duffel.com/img/airlines/for-light-background/full-color-lockup/AS.svg",
+              "conditions_of_carriage_url": "https://www.alaskaair.com/content/legal/contract-of-carriage/rule-1",
+              "iata_code": "AS",
+              "name": "Alaska Airlines",
+              "id": "arl_00009VME7DAch01WpssCcN"
+            },
+            "marketing_carrier": {
+              "logo_symbol_url": "https://assets.duffel.com/img/airlines/for-light-background/full-color-logo/AS.svg",
+              "logo_lockup_url": "https://assets.duffel.com/img/airlines/for-light-background/full-color-lockup/AS.svg",
+              "conditions_of_carriage_url": "https://www.alaskaair.com/content/legal/contract-of-carriage/rule-1",
+              "iata_code": "AS",
+              "name": "Alaska Airlines",
+              "id": "arl_00009VME7DAch01WpssCcN"
+            },
+            "operating_carrier_flight_number": "0249",
+            "marketing_carrier_flight_number": "0249",
+            "passengers": [
+              {
+                "baggages": [
+                  {
+                    "quantity": 1,
+                    "type": "carry_on"
+                  }
+                ],
+                "cabin_class_marketing_name": "Economy",
+                "passenger_id": "pas_0000B7rrBkuHirY3yrdDIQ",
+                "cabin": {
+                  "amenities": {
+                    "seat": {
+                      "pitch": "31",
+                      "legroom": "standard",
+                      "type": "standard"
+                    },
+                    "wifi": {
+                      "cost": "paid",
+                      "available": true
+                    },
+                    "power": {
+                      "available": true
+                    }
+                  },
+                  "marketing_name": "Economy",
+                  "name": "economy"
+                },
+                "cabin_class": "economy",
+                "fare_basis_code": "VH0OAJBN"
+              }
+            ],
+            "distance": null,
+            "media": [],
+            "duration": "PT3H2M",
+            "destination": {
+              "city_name": "Seattle",
+              "icao_code": "KSEA",
+              "iata_city_code": "SEA",
+              "iata_country_code": "US",
+              "iata_code": "SEA",
+              "latitude": 47.449625,
+              "longitude": -122.308907,
+              "city": {
+                "city_name": null,
+                "icao_code": null,
+                "iata_city_code": "SEA",
+                "iata_country_code": "US",
+                "iata_code": "SEA",
+                "latitude": null,
+                "longitude": null,
+                "time_zone": null,
+                "type": "city",
+                "name": "Seattle",
+                "id": "cit_sea_us"
+              },
+              "time_zone": "America/Los_Angeles",
+              "type": "airport",
+              "name": "Seattle-Tacoma International Airport",
+              "id": "arp_sea_us"
+            },
+            "origin": {
+              "city_name": "Denver",
+              "icao_code": "KDEN",
+              "iata_city_code": "DEN",
+              "iata_country_code": "US",
+              "iata_code": "DEN",
+              "latitude": 39.858897,
+              "longitude": -104.673367,
+              "city": {
+                "city_name": null,
+                "icao_code": null,
+                "iata_city_code": "DEN",
+                "iata_country_code": "US",
+                "iata_code": "DEN",
+                "latitude": null,
+                "longitude": null,
+                "time_zone": null,
+                "type": "city",
+                "name": "Denver",
+                "id": "cit_den_us"
+              },
+              "time_zone": "America/Denver",
+              "type": "airport",
+              "name": "Denver International Airport",
+              "id": "arp_den_us"
+            },
+            "id": "seg_0000B7rrBoSs17IjfuMNFc"
+          },
+          {
+            "origin_terminal": null,
+            "destination_terminal": null,
+            "aircraft": {
+              "iata_code": "73J",
+              "name": "Boeing 737-900 (winglets)/BBJ3",
+              "id": "arc_00009VMF8AhBTmADP77oj8"
+            },
+            "departing_at": "2026-07-30T23:18:00",
+            "arriving_at": "2026-07-31T07:40:00",
+            "stops": [],
+            "operating_carrier": {
+              "logo_symbol_url": "https://assets.duffel.com/img/airlines/for-light-background/full-color-logo/AS.svg",
+              "logo_lockup_url": "https://assets.duffel.com/img/airlines/for-light-background/full-color-lockup/AS.svg",
+              "conditions_of_carriage_url": "https://www.alaskaair.com/content/legal/contract-of-carriage/rule-1",
+              "iata_code": "AS",
+              "name": "Alaska Airlines",
+              "id": "arl_00009VME7DAch01WpssCcN"
+            },
+            "marketing_carrier": {
+              "logo_symbol_url": "https://assets.duffel.com/img/airlines/for-light-background/full-color-logo/AS.svg",
+              "logo_lockup_url": "https://assets.duffel.com/img/airlines/for-light-background/full-color-lockup/AS.svg",
+              "conditions_of_carriage_url": "https://www.alaskaair.com/content/legal/contract-of-carriage/rule-1",
+              "iata_code": "AS",
+              "name": "Alaska Airlines",
+              "id": "arl_00009VME7DAch01WpssCcN"
+            },
+            "operating_carrier_flight_number": "0536",
+            "marketing_carrier_flight_number": "0536",
+            "passengers": [
+              {
+                "baggages": [
+                  {
+                    "quantity": 1,
+                    "type": "carry_on"
+                  }
+                ],
+                "cabin_class_marketing_name": "Economy",
+                "passenger_id": "pas_0000B7rrBkuHirY3yrdDIQ",
+                "cabin": {
+                  "amenities": {
+                    "seat": {
+                      "pitch": "31",
+                      "legroom": "standard",
+                      "type": "standard"
+                    },
+                    "wifi": {
+                      "cost": "paid",
+                      "available": true
+                    },
+                    "power": {
+                      "available": true
+                    }
+                  },
+                  "marketing_name": "Economy",
+                  "name": "economy"
+                },
+                "cabin_class": "economy",
+                "fare_basis_code": "VH0OAJBN"
+              }
+            ],
+            "distance": null,
+            "media": [],
+            "duration": "PT5H22M",
+            "destination": {
+              "city_name": "Boston",
+              "icao_code": "KBOS",
+              "iata_city_code": "BOS",
+              "iata_country_code": "US",
+              "iata_code": "BOS",
+              "latitude": 42.364956,
+              "longitude": -71.007381,
+              "city": {
+                "city_name": null,
+                "icao_code": null,
+                "iata_city_code": "BOS",
+                "iata_country_code": "US",
+                "iata_code": "BOS",
+                "latitude": null,
+                "longitude": null,
+                "time_zone": null,
+                "type": "city",
+                "name": "Boston",
+                "id": "cit_bos_us"
+              },
+              "time_zone": "America/New_York",
+              "type": "airport",
+              "name": "General Edward Lawrence Logan International Airport",
+              "id": "arp_bos_us"
+            },
+            "origin": {
+              "city_name": "Seattle",
+              "icao_code": "KSEA",
+              "iata_city_code": "SEA",
+              "iata_country_code": "US",
+              "iata_code": "SEA",
+              "latitude": 47.449625,
+              "longitude": -122.308907,
+              "city": {
+                "city_name": null,
+                "icao_code": null,
+                "iata_city_code": "SEA",
+                "iata_country_code": "US",
+                "iata_code": "SEA",
+                "latitude": null,
+                "longitude": null,
+                "time_zone": null,
+                "type": "city",
+                "name": "Seattle",
+                "id": "cit_sea_us"
+              },
+              "time_zone": "America/Los_Angeles",
+              "type": "airport",
+              "name": "Seattle-Tacoma International Airport",
+              "id": "arp_sea_us"
+            },
+            "id": "seg_0000B7rrBoSs17IjfuMNFe"
+          }
+        ],
+        "conditions": {
+          "change_before_departure": null,
+          "priority_check_in": null,
+          "priority_boarding": false,
+          "advance_seat_selection": false
+        },
+        "duration": "PT11H25M",
+        "destination": {
+          "city_name": "Boston",
+          "icao_code": "KBOS",
+          "iata_city_code": "BOS",
+          "iata_country_code": "US",
+          "iata_code": "BOS",
+          "latitude": 42.364956,
+          "longitude": -71.007381,
+          "city": {
+            "city_name": null,
+            "icao_code": null,
+            "iata_city_code": "BOS",
+            "iata_country_code": "US",
+            "iata_code": "BOS",
+            "latitude": null,
+            "longitude": null,
+            "time_zone": null,
+            "type": "city",
+            "name": "Boston",
+            "id": "cit_bos_us"
+          },
+          "time_zone": "America/New_York",
+          "type": "airport",
+          "name": "General Edward Lawrence Logan International Airport",
+          "id": "arp_bos_us"
+        },
+        "origin": {
+          "city_name": "Denver",
+          "icao_code": "KDEN",
+          "iata_city_code": "DEN",
+          "iata_country_code": "US",
+          "iata_code": "DEN",
+          "latitude": 39.858897,
+          "longitude": -104.673367,
+          "city": {
+            "city_name": null,
+            "icao_code": null,
+            "iata_city_code": "DEN",
+            "iata_country_code": "US",
+            "iata_code": "DEN",
+            "latitude": null,
+            "longitude": null,
+            "time_zone": null,
+            "type": "city",
+            "name": "Denver",
+            "id": "cit_den_us"
+          },
+          "time_zone": "America/Denver",
+          "type": "airport",
+          "name": "Denver International Airport",
+          "id": "arp_den_us"
+        },
+        "id": "sli_0000B7rrBoSs17IjfuMNFf"
+      }
+    ],
+    "passengers": [
+      {
+        "loyalty_programme_accounts": [],
+        "fare_type": null,
+        "family_name": null,
+        "given_name": null,
+        "age": null,
+        "type": "adult",
+        "id": "pas_0000B7rrBkuHirY3yrdDIQ"
+      }
+    ],
+    "conditions": {
+      "refund_before_departure": null,
+      "change_before_departure": null
+    },
+    "updated_at": "2026-06-30T18:53:27.646281Z",
+    "expires_at": "2026-06-30T19:53:27.639227Z",
+    "partial": false,
+    "owner": {
+      "logo_symbol_url": "https://assets.duffel.com/img/airlines/for-light-background/full-color-logo/AS.svg",
+      "logo_lockup_url": "https://assets.duffel.com/img/airlines/for-light-background/full-color-lockup/AS.svg",
+      "conditions_of_carriage_url": "https://www.alaskaair.com/content/legal/contract-of-carriage/rule-1",
+      "iata_code": "AS",
+      "name": "Alaska Airlines",
+      "id": "arl_00009VME7DAch01WpssCcN"
+    },
+    "id": "off_0000B7rrBoSs17IjfuMNFi"
+  },
+  {
+    "total_emissions_kg": "315",
+    "intended_total_amount": "430.81",
+    "intended_services": null,
+    "intended_base_amount": "372.10",
+    "available_airline_credit_ids": [],
+    "payment_requirements": {
+      "requires_instant_payment": false,
+      "price_guarantee_expires_at": null,
+      "payment_required_by": "2026-07-01T03:59:00Z"
+    },
+    "supported_passenger_identity_document_types": [
+      "known_traveler_number",
+      "passenger_redress_number",
+      "passport"
+    ],
+    "passenger_identity_documents_required": false,
+    "tax_currency": "USD",
+    "available_services": null,
+    "supported_loyalty_programmes": [
+      "AA",
+      "AS",
+      "CX",
+      "MH",
+      "BA",
+      "AY",
+      "UL",
+      "QF",
+      "IB",
+      "JM",
+      "QR",
+      "UM",
+      "RJ",
+      "AT"
+    ],
+    "private_fares": [],
+    "tax_amount": "58.71",
+    "base_amount": "372.10",
+    "base_currency": "USD",
+    "total_currency": "USD",
+    "live_mode": false,
+    "total_amount": "430.81",
+    "created_at": "2026-06-30T18:53:27.646281Z",
+    "slices": [
+      {
+        "comparison_key": "UDlu",
+        "ngs_shelf": 1,
+        "destination_type": "airport",
+        "origin_type": "airport",
+        "fare_brand_name": "Saver",
+        "segments": [
+          {
+            "origin_terminal": null,
+            "destination_terminal": null,
+            "aircraft": {
+              "iata_code": "73J",
+              "name": "Boeing 737-900 (winglets)/BBJ3",
+              "id": "arc_00009VMF8AhBTmADP77oj8"
+            },
+            "departing_at": "2026-07-30T16:36:00",
+            "arriving_at": "2026-07-30T18:38:00",
+            "stops": [],
+            "operating_carrier": {
+              "logo_symbol_url": "https://assets.duffel.com/img/airlines/for-light-background/full-color-logo/AS.svg",
+              "logo_lockup_url": "https://assets.duffel.com/img/airlines/for-light-background/full-color-lockup/AS.svg",
+              "conditions_of_carriage_url": "https://www.alaskaair.com/content/legal/contract-of-carriage/rule-1",
+              "iata_code": "AS",
+              "name": "Alaska Airlines",
+              "id": "arl_00009VME7DAch01WpssCcN"
+            },
+            "marketing_carrier": {
+              "logo_symbol_url": "https://assets.duffel.com/img/airlines/for-light-background/full-color-logo/AS.svg",
+              "logo_lockup_url": "https://assets.duffel.com/img/airlines/for-light-background/full-color-lockup/AS.svg",
+              "conditions_of_carriage_url": "https://www.alaskaair.com/content/legal/contract-of-carriage/rule-1",
+              "iata_code": "AS",
+              "name": "Alaska Airlines",
+              "id": "arl_00009VME7DAch01WpssCcN"
+            },
+            "operating_carrier_flight_number": "0535",
+            "marketing_carrier_flight_number": "0535",
+            "passengers": [
+              {
+                "baggages": [
+                  {
+                    "quantity": 1,
+                    "type": "carry_on"
+                  }
+                ],
+                "cabin_class_marketing_name": "Economy",
+                "passenger_id": "pas_0000B7rrBkuHirY3yrdDIQ",
+                "cabin": {
+                  "amenities": {
+                    "seat": {
+                      "pitch": "31",
+                      "legroom": "standard",
+                      "type": "standard"
+                    },
+                    "wifi": {
+                      "cost": "paid",
+                      "available": true
+                    },
+                    "power": {
+                      "available": true
+                    }
+                  },
+                  "marketing_name": "Economy",
+                  "name": "economy"
+                },
+                "cabin_class": "economy",
+                "fare_basis_code": "SH5OZVBN"
+              }
+            ],
+            "distance": null,
+            "media": [],
+            "duration": "PT3H2M",
+            "destination": {
+              "city_name": "Seattle",
+              "icao_code": "KSEA",
+              "iata_city_code": "SEA",
+              "iata_country_code": "US",
+              "iata_code": "SEA",
+              "latitude": 47.449625,
+              "longitude": -122.308907,
+              "city": {
+                "city_name": null,
+                "icao_code": null,
+                "iata_city_code": "SEA",
+                "iata_country_code": "US",
+                "iata_code": "SEA",
+                "latitude": null,
+                "longitude": null,
+                "time_zone": null,
+                "type": "city",
+                "name": "Seattle",
+                "id": "cit_sea_us"
+              },
+              "time_zone": "America/Los_Angeles",
+              "type": "airport",
+              "name": "Seattle-Tacoma International Airport",
+              "id": "arp_sea_us"
+            },
+            "origin": {
+              "city_name": "Denver",
+              "icao_code": "KDEN",
+              "iata_city_code": "DEN",
+              "iata_country_code": "US",
+              "iata_code": "DEN",
+              "latitude": 39.858897,
+              "longitude": -104.673367,
+              "city": {
+                "city_name": null,
+                "icao_code": null,
+                "iata_city_code": "DEN",
+                "iata_country_code": "US",
+                "iata_code": "DEN",
+                "latitude": null,
+                "longitude": null,
+                "time_zone": null,
+                "type": "city",
+                "name": "Denver",
+                "id": "cit_den_us"
+              },
+              "time_zone": "America/Denver",
+              "type": "airport",
+              "name": "Denver International Airport",
+              "id": "arp_den_us"
+            },
+            "id": "seg_0000B7rrBoTDznaJh0Wene"
+          },
+          {
+            "origin_terminal": null,
+            "destination_terminal": null,
+            "aircraft": {
+              "iata_code": "73J",
+              "name": "Boeing 737-900 (winglets)/BBJ3",
+              "id": "arc_00009VMF8AhBTmADP77oj8"
+            },
+            "departing_at": "2026-07-30T23:18:00",
+            "arriving_at": "2026-07-31T07:40:00",
+            "stops": [],
+            "operating_carrier": {
+              "logo_symbol_url": "https://assets.duffel.com/img/airlines/for-light-background/full-color-logo/AS.svg",
+              "logo_lockup_url": "https://assets.duffel.com/img/airlines/for-light-background/full-color-lockup/AS.svg",
+              "conditions_of_carriage_url": "https://www.alaskaair.com/content/legal/contract-of-carriage/rule-1",
+              "iata_code": "AS",
+              "name": "Alaska Airlines",
+              "id": "arl_00009VME7DAch01WpssCcN"
+            },
+            "marketing_carrier": {
+              "logo_symbol_url": "https://assets.duffel.com/img/airlines/for-light-background/full-color-logo/AS.svg",
+              "logo_lockup_url": "https://assets.duffel.com/img/airlines/for-light-background/full-color-lockup/AS.svg",
+              "conditions_of_carriage_url": "https://www.alaskaair.com/content/legal/contract-of-carriage/rule-1",
+              "iata_code": "AS",
+              "name": "Alaska Airlines",
+              "id": "arl_00009VME7DAch01WpssCcN"
+            },
+            "operating_carrier_flight_number": "0536",
+            "marketing_carrier_flight_number": "0536",
+            "passengers": [
+              {
+                "baggages": [
+                  {
+                    "quantity": 1,
+                    "type": "carry_on"
+                  }
+                ],
+                "cabin_class_marketing_name": "Economy",
+                "passenger_id": "pas_0000B7rrBkuHirY3yrdDIQ",
+                "cabin": {
+                  "amenities": {
+                    "seat": {
+                      "pitch": "31",
+                      "legroom": "standard",
+                      "type": "standard"
+                    },
+                    "wifi": {
+                      "cost": "paid",
+                      "available": true
+                    },
+                    "power": {
+                      "available": true
+                    }
+                  },
+                  "marketing_name": "Economy",
+                  "name": "economy"
+                },
+                "cabin_class": "economy",
+                "fare_basis_code": "SH5OAVBN"
+              }
+            ],
+            "distance": null,
+            "media": [],
+            "duration": "PT5H22M",
+            "destination": {
+              "city_name": "Boston",
+              "icao_code": "KBOS",
+              "iata_city_code": "BOS",
+              "iata_country_code": "US",
+              "iata_code": "BOS",
+              "latitude": 42.364956,
+              "longitude": -71.007381,
+              "city": {
+                "city_name": null,
+                "icao_code": null,
+                "iata_city_code": "BOS",
+                "iata_country_code": "US",
+                "iata_code": "BOS",
+                "latitude": null,
+                "longitude": null,
+                "time_zone": null,
+                "type": "city",
+                "name": "Boston",
+                "id": "cit_bos_us"
+              },
+              "time_zone": "America/New_York",
+              "type": "airport",
+              "name": "General Edward Lawrence Logan International Airport",
+              "id": "arp_bos_us"
+            },
+            "origin": {
+              "city_name": "Seattle",
+              "icao_code": "KSEA",
+              "iata_city_code": "SEA",
+              "iata_country_code": "US",
+              "iata_code": "SEA",
+              "latitude": 47.449625,
+              "longitude": -122.308907,
+              "city": {
+                "city_name": null,
+                "icao_code": null,
+                "iata_city_code": "SEA",
+                "iata_country_code": "US",
+                "iata_code": "SEA",
+                "latitude": null,
+                "longitude": null,
+                "time_zone": null,
+                "type": "city",
+                "name": "Seattle",
+                "id": "cit_sea_us"
+              },
+              "time_zone": "America/Los_Angeles",
+              "type": "airport",
+              "name": "Seattle-Tacoma International Airport",
+              "id": "arp_sea_us"
+            },
+            "id": "seg_0000B7rrBoTDznaJh0Weng"
+          }
+        ],
+        "conditions": {
+          "change_before_departure": null,
+          "priority_check_in": null,
+          "priority_boarding": null,
+          "advance_seat_selection": null
+        },
+        "duration": "PT13H4M",
+        "destination": {
+          "city_name": "Boston",
+          "icao_code": "KBOS",
+          "iata_city_code": "BOS",
+          "iata_country_code": "US",
+          "iata_code": "BOS",
+          "latitude": 42.364956,
+          "longitude": -71.007381,
+          "city": {
+            "city_name": null,
+            "icao_code": null,
+            "iata_city_code": "BOS",
+            "iata_country_code": "US",
+            "iata_code": "BOS",
+            "latitude": null,
+            "longitude": null,
+            "time_zone": null,
+            "type": "city",
+            "name": "Boston",
+            "id": "cit_bos_us"
+          },
+          "time_zone": "America/New_York",
+          "type": "airport",
+          "name": "General Edward Lawrence Logan International Airport",
+          "id": "arp_bos_us"
+        },
+        "origin": {
+          "city_name": "Denver",
+          "icao_code": "KDEN",
+          "iata_city_code": "DEN",
+          "iata_country_code": "US",
+          "iata_code": "DEN",
+          "latitude": 39.858897,
+          "longitude": -104.673367,
+          "city": {
+            "city_name": null,
+            "icao_code": null,
+            "iata_city_code": "DEN",
+            "iata_country_code": "US",
+            "iata_code": "DEN",
+            "latitude": null,
+            "longitude": null,
+            "time_zone": null,
+            "type": "city",
+            "name": "Denver",
+            "id": "cit_den_us"
+          },
+          "time_zone": "America/Denver",
+          "type": "airport",
+          "name": "Denver International Airport",
+          "id": "arp_den_us"
+        },
+        "id": "sli_0000B7rrBoTDznaJh0Wenh"
+      }
+    ],
+    "passengers": [
+      {
+        "loyalty_programme_accounts": [],
+        "fare_type": null,
+        "family_name": null,
+        "given_name": null,
+        "age": null,
+        "type": "adult",
+        "id": "pas_0000B7rrBkuHirY3yrdDIQ"
+      }
+    ],
+    "conditions": {
+      "refund_before_departure": null,
+      "change_before_departure": null
+    },
+    "updated_at": "2026-06-30T18:53:27.646281Z",
+    "expires_at": "2026-06-30T19:53:27.639781Z",
+    "partial": false,
+    "owner": {
+      "logo_symbol_url": "https://assets.duffel.com/img/airlines/for-light-background/full-color-logo/AS.svg",
+      "logo_lockup_url": "https://assets.duffel.com/img/airlines/for-light-background/full-color-lockup/AS.svg",
+      "conditions_of_carriage_url": "https://www.alaskaair.com/content/legal/contract-of-carriage/rule-1",
+      "iata_code": "AS",
+      "name": "Alaska Airlines",
+      "id": "arl_00009VME7DAch01WpssCcN"
+    },
+    "id": "off_0000B7rrBoTDznaJh0Wenj"
+  },
+  {
+    "total_emissions_kg": "315",
+    "intended_total_amount": "519.19",
+    "intended_services": null,
+    "intended_base_amount": "459.53",
+    "available_airline_credit_ids": [],
+    "payment_requirements": {
+      "requires_instant_payment": false,
+      "price_guarantee_expires_at": null,
+      "payment_required_by": "2026-07-01T03:59:00Z"
+    },
+    "supported_passenger_identity_document_types": [
+      "known_traveler_number",
+      "passenger_redress_number",
+      "passport"
+    ],
+    "passenger_identity_documents_required": false,
+    "tax_currency": "USD",
+    "available_services": null,
+    "supported_loyalty_programmes": [
+      "AA",
+      "AS",
+      "CX",
+      "MH",
+      "BA",
+      "AY",
+      "UL",
+      "QF",
+      "IB",
+      "JM",
+      "QR",
+      "UM",
+      "RJ",
+      "AT"
+    ],
+    "private_fares": [],
+    "tax_amount": "59.66",
+    "base_amount": "459.53",
+    "base_currency": "USD",
+    "total_currency": "USD",
+    "live_mode": false,
+    "total_amount": "519.19",
+    "created_at": "2026-06-30T18:53:27.646281Z",
+    "slices": [
+      {
+        "comparison_key": "ktUq",
+        "ngs_shelf": 1,
+        "destination_type": "airport",
+        "origin_type": "airport",
+        "fare_brand_name": "Saver",
+        "segments": [
+          {
+            "origin_terminal": null,
+            "destination_terminal": null,
+            "aircraft": {
+              "iata_code": "73J",
+              "name": "Boeing 737-900 (winglets)/BBJ3",
+              "id": "arc_00009VMF8AhBTmADP77oj8"
+            },
+            "departing_at": "2026-07-30T06:02:00",
+            "arriving_at": "2026-07-30T08:05:00",
+            "stops": [],
+            "operating_carrier": {
+              "logo_symbol_url": "https://assets.duffel.com/img/airlines/for-light-background/full-color-logo/AS.svg",
+              "logo_lockup_url": "https://assets.duffel.com/img/airlines/for-light-background/full-color-lockup/AS.svg",
+              "conditions_of_carriage_url": "https://www.alaskaair.com/content/legal/contract-of-carriage/rule-1",
+              "iata_code": "AS",
+              "name": "Alaska Airlines",
+              "id": "arl_00009VME7DAch01WpssCcN"
+            },
+            "marketing_carrier": {
+              "logo_symbol_url": "https://assets.duffel.com/img/airlines/for-light-background/full-color-logo/AS.svg",
+              "logo_lockup_url": "https://assets.duffel.com/img/airlines/for-light-background/full-color-lockup/AS.svg",
+              "conditions_of_carriage_url": "https://www.alaskaair.com/content/legal/contract-of-carriage/rule-1",
+              "iata_code": "AS",
+              "name": "Alaska Airlines",
+              "id": "arl_00009VME7DAch01WpssCcN"
+            },
+            "operating_carrier_flight_number": "0643",
+            "marketing_carrier_flight_number": "0643",
+            "passengers": [
+              {
+                "baggages": [
+                  {
+                    "quantity": 1,
+                    "type": "carry_on"
+                  }
+                ],
+                "cabin_class_marketing_name": "Economy",
+                "passenger_id": "pas_0000B7rrBkuHirY3yrdDIQ",
+                "cabin": {
+                  "amenities": {
+                    "seat": {
+                      "pitch": "31",
+                      "legroom": "standard",
+                      "type": "standard"
+                    },
+                    "wifi": {
+                      "cost": "paid",
+                      "available": true
+                    },
+                    "power": {
+                      "available": true
+                    }
+                  },
+                  "marketing_name": "Economy",
+                  "name": "economy"
+                },
+                "cabin_class": "economy",
+                "fare_basis_code": "LH3OAJBN"
+              }
+            ],
+            "distance": null,
+            "media": [],
+            "duration": "PT3H3M",
+            "destination": {
+              "city_name": "Seattle",
+              "icao_code": "KSEA",
+              "iata_city_code": "SEA",
+              "iata_country_code": "US",
+              "iata_code": "SEA",
+              "latitude": 47.449625,
+              "longitude": -122.308907,
+              "city": {
+                "city_name": null,
+                "icao_code": null,
+                "iata_city_code": "SEA",
+                "iata_country_code": "US",
+                "iata_code": "SEA",
+                "latitude": null,
+                "longitude": null,
+                "time_zone": null,
+                "type": "city",
+                "name": "Seattle",
+                "id": "cit_sea_us"
+              },
+              "time_zone": "America/Los_Angeles",
+              "type": "airport",
+              "name": "Seattle-Tacoma International Airport",
+              "id": "arp_sea_us"
+            },
+            "origin": {
+              "city_name": "Denver",
+              "icao_code": "KDEN",
+              "iata_city_code": "DEN",
+              "iata_country_code": "US",
+              "iata_code": "DEN",
+              "latitude": 39.858897,
+              "longitude": -104.673367,
+              "city": {
+                "city_name": null,
+                "icao_code": null,
+                "iata_city_code": "DEN",
+                "iata_country_code": "US",
+                "iata_code": "DEN",
+                "latitude": null,
+                "longitude": null,
+                "time_zone": null,
+                "type": "city",
+                "name": "Denver",
+                "id": "cit_den_us"
+              },
+              "time_zone": "America/Denver",
+              "type": "airport",
+              "name": "Denver International Airport",
+              "id": "arp_den_us"
+            },
+            "id": "seg_0000B7rrBoSW2R19eoC5h5"
+          },
+          {
+            "origin_terminal": null,
+            "destination_terminal": null,
+            "aircraft": {
+              "iata_code": "7M9",
+              "name": "Boeing 737 MAX 9 / BBJ MAX 9",
+              "id": "arc_00009oBdrPis4D1mAnkllc"
+            },
+            "departing_at": "2026-07-30T10:13:00",
+            "arriving_at": "2026-07-30T18:41:00",
+            "stops": [],
+            "operating_carrier": {
+              "logo_symbol_url": "https://assets.duffel.com/img/airlines/for-light-background/full-color-logo/AS.svg",
+              "logo_lockup_url": "https://assets.duffel.com/img/airlines/for-light-background/full-color-lockup/AS.svg",
+              "conditions_of_carriage_url": "https://www.alaskaair.com/content/legal/contract-of-carriage/rule-1",
+              "iata_code": "AS",
+              "name": "Alaska Airlines",
+              "id": "arl_00009VME7DAch01WpssCcN"
+            },
+            "marketing_carrier": {
+              "logo_symbol_url": "https://assets.duffel.com/img/airlines/for-light-background/full-color-logo/AS.svg",
+              "logo_lockup_url": "https://assets.duffel.com/img/airlines/for-light-background/full-color-lockup/AS.svg",
+              "conditions_of_carriage_url": "https://www.alaskaair.com/content/legal/contract-of-carriage/rule-1",
+              "iata_code": "AS",
+              "name": "Alaska Airlines",
+              "id": "arl_00009VME7DAch01WpssCcN"
+            },
+            "operating_carrier_flight_number": "0219",
+            "marketing_carrier_flight_number": "0219",
+            "passengers": [
+              {
+                "baggages": [
+                  {
+                    "quantity": 1,
+                    "type": "carry_on"
+                  }
+                ],
+                "cabin_class_marketing_name": "Economy",
+                "passenger_id": "pas_0000B7rrBkuHirY3yrdDIQ",
+                "cabin": {
+                  "amenities": {
+                    "seat": {
+                      "pitch": "31",
+                      "legroom": "standard",
+                      "type": "standard"
+                    },
+                    "wifi": {
+                      "cost": "paid",
+                      "available": true
+                    },
+                    "power": {
+                      "available": true
+                    }
+                  },
+                  "marketing_name": "Economy",
+                  "name": "economy"
+                },
+                "cabin_class": "economy",
+                "fare_basis_code": "LH3OAJBN"
+              }
+            ],
+            "distance": null,
+            "media": [],
+            "duration": "PT5H28M",
+            "destination": {
+              "city_name": "Boston",
+              "icao_code": "KBOS",
+              "iata_city_code": "BOS",
+              "iata_country_code": "US",
+              "iata_code": "BOS",
+              "latitude": 42.364956,
+              "longitude": -71.007381,
+              "city": {
+                "city_name": null,
+                "icao_code": null,
+                "iata_city_code": "BOS",
+                "iata_country_code": "US",
+                "iata_code": "BOS",
+                "latitude": null,
+                "longitude": null,
+                "time_zone": null,
+                "type": "city",
+                "name": "Boston",
+                "id": "cit_bos_us"
+              },
+              "time_zone": "America/New_York",
+              "type": "airport",
+              "name": "General Edward Lawrence Logan International Airport",
+              "id": "arp_bos_us"
+            },
+            "origin": {
+              "city_name": "Seattle",
+              "icao_code": "KSEA",
+              "iata_city_code": "SEA",
+              "iata_country_code": "US",
+              "iata_code": "SEA",
+              "latitude": 47.449625,
+              "longitude": -122.308907,
+              "city": {
+                "city_name": null,
+                "icao_code": null,
+                "iata_city_code": "SEA",
+                "iata_country_code": "US",
+                "iata_code": "SEA",
+                "latitude": null,
+                "longitude": null,
+                "time_zone": null,
+                "type": "city",
+                "name": "Seattle",
+                "id": "cit_sea_us"
+              },
+              "time_zone": "America/Los_Angeles",
+              "type": "airport",
+              "name": "Seattle-Tacoma International Airport",
+              "id": "arp_sea_us"
+            },
+            "id": "seg_0000B7rrBoSW2R19eoC5h6"
+          }
+        ],
+        "conditions": {
+          "change_before_departure": null,
+          "priority_check_in": null,
+          "priority_boarding": null,
+          "advance_seat_selection": null
+        },
+        "duration": "PT10H39M",
+        "destination": {
+          "city_name": "Boston",
+          "icao_code": "KBOS",
+          "iata_city_code": "BOS",
+          "iata_country_code": "US",
+          "iata_code": "BOS",
+          "latitude": 42.364956,
+          "longitude": -71.007381,
+          "city": {
+            "city_name": null,
+            "icao_code": null,
+            "iata_city_code": "BOS",
+            "iata_country_code": "US",
+            "iata_code": "BOS",
+            "latitude": null,
+            "longitude": null,
+            "time_zone": null,
+            "type": "city",
+            "name": "Boston",
+            "id": "cit_bos_us"
+          },
+          "time_zone": "America/New_York",
+          "type": "airport",
+          "name": "General Edward Lawrence Logan International Airport",
+          "id": "arp_bos_us"
+        },
+        "origin": {
+          "city_name": "Denver",
+          "icao_code": "KDEN",
+          "iata_city_code": "DEN",
+          "iata_country_code": "US",
+          "iata_code": "DEN",
+          "latitude": 39.858897,
+          "longitude": -104.673367,
+          "city": {
+            "city_name": null,
+            "icao_code": null,
+            "iata_city_code": "DEN",
+            "iata_country_code": "US",
+            "iata_code": "DEN",
+            "latitude": null,
+            "longitude": null,
+            "time_zone": null,
+            "type": "city",
+            "name": "Denver",
+            "id": "cit_den_us"
+          },
+          "time_zone": "America/Denver",
+          "type": "airport",
+          "name": "Denver International Airport",
+          "id": "arp_den_us"
+        },
+        "id": "sli_0000B7rrBoSW2R19eoC5h7"
+      }
+    ],
+    "passengers": [
+      {
+        "loyalty_programme_accounts": [],
+        "fare_type": null,
+        "family_name": null,
+        "given_name": null,
+        "age": null,
+        "type": "adult",
+        "id": "pas_0000B7rrBkuHirY3yrdDIQ"
+      }
+    ],
+    "conditions": {
+      "refund_before_departure": null,
+      "change_before_departure": null
+    },
+    "updated_at": "2026-06-30T18:53:27.646281Z",
+    "expires_at": "2026-06-30T19:53:27.638231Z",
+    "partial": false,
+    "owner": {
+      "logo_symbol_url": "https://assets.duffel.com/img/airlines/for-light-background/full-color-logo/AS.svg",
+      "logo_lockup_url": "https://assets.duffel.com/img/airlines/for-light-background/full-color-lockup/AS.svg",
+      "conditions_of_carriage_url": "https://www.alaskaair.com/content/legal/contract-of-carriage/rule-1",
+      "iata_code": "AS",
+      "name": "Alaska Airlines",
+      "id": "arl_00009VME7DAch01WpssCcN"
+    },
+    "id": "off_0000B7rrBoSW2R19eoC5h9"
+  },
+  {
+    "total_emissions_kg": "380",
+    "intended_total_amount": "719.63",
+    "intended_services": null,
+    "intended_base_amount": "590.00",
+    "available_airline_credit_ids": [],
+    "payment_requirements": {
+      "requires_instant_payment": false,
+      "price_guarantee_expires_at": null,
+      "payment_required_by": "2026-07-01T18:53:00Z"
+    },
+    "supported_passenger_identity_document_types": [
+      "passport",
+      "passenger_redress_number",
+      "known_traveler_number"
+    ],
+    "passenger_identity_documents_required": false,
+    "tax_currency": "USD",
+    "available_services": null,
+    "supported_loyalty_programmes": [
+      "CM"
+    ],
+    "private_fares": [],
+    "tax_amount": "129.63",
+    "base_amount": "590.00",
+    "base_currency": "USD",
+    "total_currency": "USD",
+    "live_mode": false,
+    "total_amount": "719.63",
+    "created_at": "2026-06-30T18:53:27.789072Z",
+    "slices": [
+      {
+        "comparison_key": "BkKJUw==",
+        "ngs_shelf": 1,
+        "destination_type": "airport",
+        "origin_type": "airport",
+        "fare_brand_name": "Economy Basic",
+        "segments": [
+          {
+            "origin_terminal": null,
+            "destination_terminal": null,
+            "aircraft": {
+              "iata_code": "738",
+              "name": "Boeing 737-800",
+              "id": "arc_00009VMF8AhBTmADP77oj0"
+            },
+            "departing_at": "2026-07-30T22:42:00",
+            "arriving_at": "2026-07-31T05:32:00",
+            "stops": [],
+            "operating_carrier": {
+              "logo_symbol_url": "https://assets.duffel.com/img/airlines/for-light-background/full-color-logo/CM.svg",
+              "logo_lockup_url": "https://assets.duffel.com/img/airlines/for-light-background/full-color-lockup/CM.svg",
+              "conditions_of_carriage_url": "https://www.copaair.com/en/web/us/contract-of-carriage",
+              "iata_code": "CM",
+              "name": "Copa Airlines",
+              "id": "arl_00009VME7DBgd2sGtBN3Gy"
+            },
+            "marketing_carrier": {
+              "logo_symbol_url": "https://assets.duffel.com/img/airlines/for-light-background/full-color-logo/CM.svg",
+              "logo_lockup_url": "https://assets.duffel.com/img/airlines/for-light-background/full-color-lockup/CM.svg",
+              "conditions_of_carriage_url": "https://www.copaair.com/en/web/us/contract-of-carriage",
+              "iata_code": "CM",
+              "name": "Copa Airlines",
+              "id": "arl_00009VME7DBgd2sGtBN3Gy"
+            },
+            "operating_carrier_flight_number": "0477",
+            "marketing_carrier_flight_number": "0477",
+            "passengers": [
+              {
+                "baggages": [
+                  {
+                    "quantity": 0,
+                    "type": "checked"
+                  },
+                  {
+                    "quantity": 1,
+                    "type": "carry_on"
+                  }
+                ],
+                "cabin_class_marketing_name": "ECONOMY",
+                "passenger_id": "pas_0000B7rrBkuHirY3yrdDIQ",
+                "cabin": {
+                  "amenities": {
+                    "seat": {
+                      "pitch": "31",
+                      "legroom": "standard",
+                      "type": "standard"
+                    },
+                    "wifi": {
+                      "cost": "n/a",
+                      "available": false
+                    },
+                    "power": {
+                      "available": true
+                    }
+                  },
+                  "marketing_name": "ECONOMY",
+                  "name": "economy"
+                },
+                "cabin_class": "economy",
+                "fare_basis_code": "LLA8TZ2S"
+              }
+            ],
+            "distance": "4248.65760",
+            "media": [],
+            "duration": "PT5H50M",
+            "destination": {
+              "city_name": "Panama City",
+              "icao_code": "MPTO",
+              "iata_city_code": "PTY",
+              "iata_country_code": "PA",
+              "iata_code": "PTY",
+              "latitude": 9.069099,
+              "longitude": -79.38536,
+              "city": {
+                "city_name": null,
+                "icao_code": null,
+                "iata_city_code": "PTY",
+                "iata_country_code": "PA",
+                "iata_code": "PTY",
+                "latitude": null,
+                "longitude": null,
+                "time_zone": null,
+                "type": "city",
+                "name": "Panama City",
+                "id": "cit_pty_pa"
+              },
+              "time_zone": "America/Panama",
+              "type": "airport",
+              "name": "Tocumen International Airport",
+              "id": "arp_pty_pa"
+            },
+            "origin": {
+              "city_name": "Denver",
+              "icao_code": "KDEN",
+              "iata_city_code": "DEN",
+              "iata_country_code": "US",
+              "iata_code": "DEN",
+              "latitude": 39.858897,
+              "longitude": -104.673367,
+              "city": {
+                "city_name": null,
+                "icao_code": null,
+                "iata_city_code": "DEN",
+                "iata_country_code": "US",
+                "iata_code": "DEN",
+                "latitude": null,
+                "longitude": null,
+                "time_zone": null,
+                "type": "city",
+                "name": "Denver",
+                "id": "cit_den_us"
+              },
+              "time_zone": "America/Denver",
+              "type": "airport",
+              "name": "Denver International Airport",
+              "id": "arp_den_us"
+            },
+            "id": "seg_0000B7rrBpHCzxZEC1uZiG"
+          },
+          {
+            "origin_terminal": null,
+            "destination_terminal": "E",
+            "aircraft": {
+              "iata_code": "7M9",
+              "name": "Boeing 737 MAX 9 / BBJ MAX 9",
+              "id": "arc_00009oBdrPis4D1mAnkllc"
+            },
+            "departing_at": "2026-07-31T07:55:00",
+            "arriving_at": "2026-07-31T14:34:00",
+            "stops": [],
+            "operating_carrier": {
+              "logo_symbol_url": "https://assets.duffel.com/img/airlines/for-light-background/full-color-logo/CM.svg",
+              "logo_lockup_url": "https://assets.duffel.com/img/airlines/for-light-background/full-color-lockup/CM.svg",
+              "conditions_of_carriage_url": "https://www.copaair.com/en/web/us/contract-of-carriage",
+              "iata_code": "CM",
+              "name": "Copa Airlines",
+              "id": "arl_00009VME7DBgd2sGtBN3Gy"
+            },
+            "marketing_carrier": {
+              "logo_symbol_url": "https://assets.duffel.com/img/airlines/for-light-background/full-color-logo/CM.svg",
+              "logo_lockup_url": "https://assets.duffel.com/img/airlines/for-light-background/full-color-lockup/CM.svg",
+              "conditions_of_carriage_url": "https://www.copaair.com/en/web/us/contract-of-carriage",
+              "iata_code": "CM",
+              "name": "Copa Airlines",
+              "id": "arl_00009VME7DBgd2sGtBN3Gy"
+            },
+            "operating_carrier_flight_number": "0704",
+            "marketing_carrier_flight_number": "0704",
+            "passengers": [
+              {
+                "baggages": [
+                  {
+                    "quantity": 0,
+                    "type": "checked"
+                  },
+                  {
+                    "quantity": 1,
+                    "type": "carry_on"
+                  }
+                ],
+                "cabin_class_marketing_name": "ECONOMY",
+                "passenger_id": "pas_0000B7rrBkuHirY3yrdDIQ",
+                "cabin": {
+                  "amenities": {
+                    "seat": {
+                      "pitch": "30",
+                      "legroom": "standard",
+                      "type": "standard"
+                    },
+                    "wifi": {
+                      "cost": "n/a",
+                      "available": false
+                    },
+                    "power": {
+                      "available": true
+                    }
+                  },
+                  "marketing_name": "ECONOMY",
+                  "name": "economy"
+                },
+                "cabin_class": "economy",
+                "fare_basis_code": "ELA8TZ2S"
+              }
+            ],
+            "distance": "3799.65174",
+            "media": [],
+            "duration": "PT5H39M",
+            "destination": {
+              "city_name": "Boston",
+              "icao_code": "KBOS",
+              "iata_city_code": "BOS",
+              "iata_country_code": "US",
+              "iata_code": "BOS",
+              "latitude": 42.364956,
+              "longitude": -71.007381,
+              "city": {
+                "city_name": null,
+                "icao_code": null,
+                "iata_city_code": "BOS",
+                "iata_country_code": "US",
+                "iata_code": "BOS",
+                "latitude": null,
+                "longitude": null,
+                "time_zone": null,
+                "type": "city",
+                "name": "Boston",
+                "id": "cit_bos_us"
+              },
+              "time_zone": "America/New_York",
+              "type": "airport",
+              "name": "General Edward Lawrence Logan International Airport",
+              "id": "arp_bos_us"
+            },
+            "origin": {
+              "city_name": "Panama City",
+              "icao_code": "MPTO",
+              "iata_city_code": "PTY",
+              "iata_country_code": "PA",
+              "iata_code": "PTY",
+              "latitude": 9.069099,
+              "longitude": -79.38536,
+              "city": {
+                "city_name": null,
+                "icao_code": null,
+                "iata_city_code": "PTY",
+                "iata_country_code": "PA",
+                "iata_code": "PTY",
+                "latitude": null,
+                "longitude": null,
+                "time_zone": null,
+                "type": "city",
+                "name": "Panama City",
+                "id": "cit_pty_pa"
+              },
+              "time_zone": "America/Panama",
+              "type": "airport",
+              "name": "Tocumen International Airport",
+              "id": "arp_pty_pa"
+            },
+            "id": "seg_0000B7rrBpHCzxZEC1uZiJ"
+          }
+        ],
+        "conditions": {
+          "change_before_departure": {
+            "penalty_currency": "USD",
+            "penalty_amount": "300",
+            "allowed": true
+          },
+          "priority_check_in": null,
+          "priority_boarding": null,
+          "advance_seat_selection": null
+        },
+        "duration": "PT13H52M",
+        "destination": {
+          "city_name": "Boston",
+          "icao_code": "KBOS",
+          "iata_city_code": "BOS",
+          "iata_country_code": "US",
+          "iata_code": "BOS",
+          "latitude": 42.364956,
+          "longitude": -71.007381,
+          "city": {
+            "city_name": null,
+            "icao_code": null,
+            "iata_city_code": "BOS",
+            "iata_country_code": "US",
+            "iata_code": "BOS",
+            "latitude": null,
+            "longitude": null,
+            "time_zone": null,
+            "type": "city",
+            "name": "Boston",
+            "id": "cit_bos_us"
+          },
+          "time_zone": "America/New_York",
+          "type": "airport",
+          "name": "General Edward Lawrence Logan International Airport",
+          "id": "arp_bos_us"
+        },
+        "origin": {
+          "city_name": "Denver",
+          "icao_code": "KDEN",
+          "iata_city_code": "DEN",
+          "iata_country_code": "US",
+          "iata_code": "DEN",
+          "latitude": 39.858897,
+          "longitude": -104.673367,
+          "city": {
+            "city_name": null,
+            "icao_code": null,
+            "iata_city_code": "DEN",
+            "iata_country_code": "US",
+            "iata_code": "DEN",
+            "latitude": null,
+            "longitude": null,
+            "time_zone": null,
+            "type": "city",
+            "name": "Denver",
+            "id": "cit_den_us"
+          },
+          "time_zone": "America/Denver",
+          "type": "airport",
+          "name": "Denver International Airport",
+          "id": "arp_den_us"
+        },
+        "id": "sli_0000B7rrBpHCzxZEC1uZiL"
+      }
+    ],
+    "passengers": [
+      {
+        "loyalty_programme_accounts": [],
+        "fare_type": null,
+        "family_name": null,
+        "given_name": null,
+        "age": null,
+        "type": "adult",
+        "id": "pas_0000B7rrBkuHirY3yrdDIQ"
+      }
+    ],
+    "conditions": {
+      "refund_before_departure": {
+        "penalty_currency": null,
+        "penalty_amount": null,
+        "allowed": false
+      },
+      "change_before_departure": {
+        "penalty_currency": "USD",
+        "penalty_amount": "300",
+        "allowed": true
+      }
+    },
+    "updated_at": "2026-06-30T18:53:27.789072Z",
+    "expires_at": "2026-06-30T19:23:27.000000Z",
+    "partial": false,
+    "owner": {
+      "logo_symbol_url": "https://assets.duffel.com/img/airlines/for-light-background/full-color-logo/CM.svg",
+      "logo_lockup_url": "https://assets.duffel.com/img/airlines/for-light-background/full-color-lockup/CM.svg",
+      "conditions_of_carriage_url": "https://www.copaair.com/en/web/us/contract-of-carriage",
+      "iata_code": "CM",
+      "name": "Copa Airlines",
+      "id": "arl_00009VME7DBgd2sGtBN3Gy"
+    },
+    "id": "off_0000B7rrBpHCzxZEC1uZiO"
+  },
+  {
+    "total_emissions_kg": "292",
+    "intended_total_amount": "719.63",
+    "intended_services": null,
+    "intended_base_amount": "590.00",
+    "available_airline_credit_ids": [],
+    "payment_requirements": {
+      "requires_instant_payment": false,
+      "price_guarantee_expires_at": null,
+      "payment_required_by": "2026-07-01T18:53:00Z"
+    },
+    "supported_passenger_identity_document_types": [
+      "passport",
+      "passenger_redress_number",
+      "known_traveler_number"
+    ],
+    "passenger_identity_documents_required": false,
+    "tax_currency": "USD",
+    "available_services": null,
+    "supported_loyalty_programmes": [
+      "CM"
+    ],
+    "private_fares": [],
+    "tax_amount": "129.63",
+    "base_amount": "590.00",
+    "base_currency": "USD",
+    "total_currency": "USD",
+    "live_mode": false,
+    "total_amount": "719.63",
+    "created_at": "2026-06-30T18:53:27.789072Z",
+    "slices": [
+      {
+        "comparison_key": "BNJezA==",
+        "ngs_shelf": 1,
+        "destination_type": "airport",
+        "origin_type": "airport",
+        "fare_brand_name": "Economy Basic",
+        "segments": [
+          {
+            "origin_terminal": null,
+            "destination_terminal": null,
+            "aircraft": {
+              "iata_code": "738",
+              "name": "Boeing 737-800",
+              "id": "arc_00009VMF8AhBTmADP77oj0"
+            },
+            "departing_at": "2026-07-30T22:42:00",
+            "arriving_at": "2026-07-31T05:32:00",
+            "stops": [],
+            "operating_carrier": {
+              "logo_symbol_url": "https://assets.duffel.com/img/airlines/for-light-background/full-color-logo/CM.svg",
+              "logo_lockup_url": "https://assets.duffel.com/img/airlines/for-light-background/full-color-lockup/CM.svg",
+              "conditions_of_carriage_url": "https://www.copaair.com/en/web/us/contract-of-carriage",
+              "iata_code": "CM",
+              "name": "Copa Airlines",
+              "id": "arl_00009VME7DBgd2sGtBN3Gy"
+            },
+            "marketing_carrier": {
+              "logo_symbol_url": "https://assets.duffel.com/img/airlines/for-light-background/full-color-logo/CM.svg",
+              "logo_lockup_url": "https://assets.duffel.com/img/airlines/for-light-background/full-color-lockup/CM.svg",
+              "conditions_of_carriage_url": "https://www.copaair.com/en/web/us/contract-of-carriage",
+              "iata_code": "CM",
+              "name": "Copa Airlines",
+              "id": "arl_00009VME7DBgd2sGtBN3Gy"
+            },
+            "operating_carrier_flight_number": "0477",
+            "marketing_carrier_flight_number": "0477",
+            "passengers": [
+              {
+                "baggages": [
+                  {
+                    "quantity": 0,
+                    "type": "checked"
+                  },
+                  {
+                    "quantity": 1,
+                    "type": "carry_on"
+                  }
+                ],
+                "cabin_class_marketing_name": "ECONOMY",
+                "passenger_id": "pas_0000B7rrBkuHirY3yrdDIQ",
+                "cabin": {
+                  "amenities": {
+                    "seat": {
+                      "pitch": "31",
+                      "legroom": "standard",
+                      "type": "standard"
+                    },
+                    "wifi": {
+                      "cost": "n/a",
+                      "available": false
+                    },
+                    "power": {
+                      "available": true
+                    }
+                  },
+                  "marketing_name": "ECONOMY",
+                  "name": "economy"
+                },
+                "cabin_class": "economy",
+                "fare_basis_code": "LLA8TZ2S"
+              }
+            ],
+            "distance": "4248.65760",
+            "media": [],
+            "duration": "PT5H50M",
+            "destination": {
+              "city_name": "Panama City",
+              "icao_code": "MPTO",
+              "iata_city_code": "PTY",
+              "iata_country_code": "PA",
+              "iata_code": "PTY",
+              "latitude": 9.069099,
+              "longitude": -79.38536,
+              "city": {
+                "city_name": null,
+                "icao_code": null,
+                "iata_city_code": "PTY",
+                "iata_country_code": "PA",
+                "iata_code": "PTY",
+                "latitude": null,
+                "longitude": null,
+                "time_zone": null,
+                "type": "city",
+                "name": "Panama City",
+                "id": "cit_pty_pa"
+              },
+              "time_zone": "America/Panama",
+              "type": "airport",
+              "name": "Tocumen International Airport",
+              "id": "arp_pty_pa"
+            },
+            "origin": {
+              "city_name": "Denver",
+              "icao_code": "KDEN",
+              "iata_city_code": "DEN",
+              "iata_country_code": "US",
+              "iata_code": "DEN",
+              "latitude": 39.858897,
+              "longitude": -104.673367,
+              "city": {
+                "city_name": null,
+                "icao_code": null,
+                "iata_city_code": "DEN",
+                "iata_country_code": "US",
+                "iata_code": "DEN",
+                "latitude": null,
+                "longitude": null,
+                "time_zone": null,
+                "type": "city",
+                "name": "Denver",
+                "id": "cit_den_us"
+              },
+              "time_zone": "America/Denver",
+              "type": "airport",
+              "name": "Denver International Airport",
+              "id": "arp_den_us"
+            },
+            "id": "seg_0000B7rrBpHCzxZEC1uZi5"
+          },
+          {
+            "origin_terminal": null,
+            "destination_terminal": "E",
+            "aircraft": {
+              "iata_code": "738",
+              "name": "Boeing 737-800",
+              "id": "arc_00009VMF8AhBTmADP77oj0"
+            },
+            "departing_at": "2026-07-31T16:18:00",
+            "arriving_at": "2026-07-31T23:10:00",
+            "stops": [],
+            "operating_carrier": {
+              "logo_symbol_url": "https://assets.duffel.com/img/airlines/for-light-background/full-color-logo/CM.svg",
+              "logo_lockup_url": "https://assets.duffel.com/img/airlines/for-light-background/full-color-lockup/CM.svg",
+              "conditions_of_carriage_url": "https://www.copaair.com/en/web/us/contract-of-carriage",
+              "iata_code": "CM",
+              "name": "Copa Airlines",
+              "id": "arl_00009VME7DBgd2sGtBN3Gy"
+            },
+            "marketing_carrier": {
+              "logo_symbol_url": "https://assets.duffel.com/img/airlines/for-light-background/full-color-logo/CM.svg",
+              "logo_lockup_url": "https://assets.duffel.com/img/airlines/for-light-background/full-color-lockup/CM.svg",
+              "conditions_of_carriage_url": "https://www.copaair.com/en/web/us/contract-of-carriage",
+              "iata_code": "CM",
+              "name": "Copa Airlines",
+              "id": "arl_00009VME7DBgd2sGtBN3Gy"
+            },
+            "operating_carrier_flight_number": "0366",
+            "marketing_carrier_flight_number": "0366",
+            "passengers": [
+              {
+                "baggages": [
+                  {
+                    "quantity": 0,
+                    "type": "checked"
+                  },
+                  {
+                    "quantity": 1,
+                    "type": "carry_on"
+                  }
+                ],
+                "cabin_class_marketing_name": "ECONOMY",
+                "passenger_id": "pas_0000B7rrBkuHirY3yrdDIQ",
+                "cabin": {
+                  "amenities": {
+                    "seat": {
+                      "pitch": "31",
+                      "legroom": "standard",
+                      "type": "standard"
+                    },
+                    "wifi": {
+                      "cost": "n/a",
+                      "available": false
+                    },
+                    "power": {
+                      "available": true
+                    }
+                  },
+                  "marketing_name": "ECONOMY",
+                  "name": "economy"
+                },
+                "cabin_class": "economy",
+                "fare_basis_code": "ELA8TZ2S"
+              }
+            ],
+            "distance": "3799.65174",
+            "media": [],
+            "duration": "PT5H52M",
+            "destination": {
+              "city_name": "Boston",
+              "icao_code": "KBOS",
+              "iata_city_code": "BOS",
+              "iata_country_code": "US",
+              "iata_code": "BOS",
+              "latitude": 42.364956,
+              "longitude": -71.007381,
+              "city": {
+                "city_name": null,
+                "icao_code": null,
+                "iata_city_code": "BOS",
+                "iata_country_code": "US",
+                "iata_code": "BOS",
+                "latitude": null,
+                "longitude": null,
+                "time_zone": null,
+                "type": "city",
+                "name": "Boston",
+                "id": "cit_bos_us"
+              },
+              "time_zone": "America/New_York",
+              "type": "airport",
+              "name": "General Edward Lawrence Logan International Airport",
+              "id": "arp_bos_us"
+            },
+            "origin": {
+              "city_name": "Panama City",
+              "icao_code": "MPTO",
+              "iata_city_code": "PTY",
+              "iata_country_code": "PA",
+              "iata_code": "PTY",
+              "latitude": 9.069099,
+              "longitude": -79.38536,
+              "city": {
+                "city_name": null,
+                "icao_code": null,
+                "iata_city_code": "PTY",
+                "iata_country_code": "PA",
+                "iata_code": "PTY",
+                "latitude": null,
+                "longitude": null,
+                "time_zone": null,
+                "type": "city",
+                "name": "Panama City",
+                "id": "cit_pty_pa"
+              },
+              "time_zone": "America/Panama",
+              "type": "airport",
+              "name": "Tocumen International Airport",
+              "id": "arp_pty_pa"
+            },
+            "id": "seg_0000B7rrBpHCzxZEC1uZi6"
+          }
+        ],
+        "conditions": {
+          "change_before_departure": {
+            "penalty_currency": "USD",
+            "penalty_amount": "300",
+            "allowed": true
+          },
+          "priority_check_in": null,
+          "priority_boarding": null,
+          "advance_seat_selection": null
+        },
+        "duration": "PT22H28M",
+        "destination": {
+          "city_name": "Boston",
+          "icao_code": "KBOS",
+          "iata_city_code": "BOS",
+          "iata_country_code": "US",
+          "iata_code": "BOS",
+          "latitude": 42.364956,
+          "longitude": -71.007381,
+          "city": {
+            "city_name": null,
+            "icao_code": null,
+            "iata_city_code": "BOS",
+            "iata_country_code": "US",
+            "iata_code": "BOS",
+            "latitude": null,
+            "longitude": null,
+            "time_zone": null,
+            "type": "city",
+            "name": "Boston",
+            "id": "cit_bos_us"
+          },
+          "time_zone": "America/New_York",
+          "type": "airport",
+          "name": "General Edward Lawrence Logan International Airport",
+          "id": "arp_bos_us"
+        },
+        "origin": {
+          "city_name": "Denver",
+          "icao_code": "KDEN",
+          "iata_city_code": "DEN",
+          "iata_country_code": "US",
+          "iata_code": "DEN",
+          "latitude": 39.858897,
+          "longitude": -104.673367,
+          "city": {
+            "city_name": null,
+            "icao_code": null,
+            "iata_city_code": "DEN",
+            "iata_country_code": "US",
+            "iata_code": "DEN",
+            "latitude": null,
+            "longitude": null,
+            "time_zone": null,
+            "type": "city",
+            "name": "Denver",
+            "id": "cit_den_us"
+          },
+          "time_zone": "America/Denver",
+          "type": "airport",
+          "name": "Denver International Airport",
+          "id": "arp_den_us"
+        },
+        "id": "sli_0000B7rrBpHCzxZEC1uZi9"
+      }
+    ],
+    "passengers": [
+      {
+        "loyalty_programme_accounts": [],
+        "fare_type": null,
+        "family_name": null,
+        "given_name": null,
+        "age": null,
+        "type": "adult",
+        "id": "pas_0000B7rrBkuHirY3yrdDIQ"
+      }
+    ],
+    "conditions": {
+      "refund_before_departure": {
+        "penalty_currency": null,
+        "penalty_amount": null,
+        "allowed": false
+      },
+      "change_before_departure": {
+        "penalty_currency": "USD",
+        "penalty_amount": "300",
+        "allowed": true
+      }
+    },
+    "updated_at": "2026-06-30T18:53:27.789072Z",
+    "expires_at": "2026-06-30T19:23:27.000000Z",
+    "partial": false,
+    "owner": {
+      "logo_symbol_url": "https://assets.duffel.com/img/airlines/for-light-background/full-color-logo/CM.svg",
+      "logo_lockup_url": "https://assets.duffel.com/img/airlines/for-light-background/full-color-lockup/CM.svg",
+      "conditions_of_carriage_url": "https://www.copaair.com/en/web/us/contract-of-carriage",
+      "iata_code": "CM",
+      "name": "Copa Airlines",
+      "id": "arl_00009VME7DBgd2sGtBN3Gy"
+    },
+    "id": "off_0000B7rrBpHCzxZEC1uZiC"
+  }
+]

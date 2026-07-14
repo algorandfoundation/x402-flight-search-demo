@@ -2,4 +2,8 @@ node_modules
 dist
 packages/*/dist
 packages/client/dist
-.env
+.env*
+!.env.example
+.mcp.json
+.claude/
+.orchestrator/

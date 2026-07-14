@@ -7,13 +7,17 @@
     "packages/*"
   ],
   "scripts": {
-    "dev": "concurrently -n client,server,facilitator -c cyan,green,magenta \"npm run dev -w @x402-flight-scaffold/client\" \"npm run dev -w @x402-flight-scaffold/server\" \"npm run dev -w @x402-flight-scaffold/facilitator\"",
+    "dev": "concurrently -n client,server,agent -c cyan,green,yellow \"npm run dev -w @x402-flight-scaffold/client\" \"npm run dev -w @x402-flight-scaffold/server\" \"npm run dev -w @x402-flight-scaffold/agent\"",
     "typecheck": "npm run typecheck --workspaces",
-    "build": "npm run build --workspaces"
+    "build": "npm run build --workspaces",
+    "test": "vitest run"
   },
   "devDependencies": {
+    "@types/supertest": "^6.0.2",
     "concurrently": "^10.0.3",
+    "supertest": "^7.0.0",
     "tsx": "^4.19.2",
-    "typescript": "^5.7.3"
+    "typescript": "^5.7.3",
+    "vitest": "^4.1.9"
   }
 }

@@ -1,0 +1,15 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "baseUrl": ".",
+    "types": ["node", "vitest/globals"],
+    "paths": {
+      "@x402-flight-scaffold/shared": ["packages/shared/src/index.ts"],
+      "@x402-flight-scaffold/agent": ["packages/agent/src/index.ts"],
+      "@x402-flight-scaffold/generator": ["packages/server/src/generator/index.ts"],
+      "@x402-flight-scaffold/server": ["packages/server/src/app.ts"]
+    }
+  },
+  "include": ["tests", "vitest.config.ts"]
+}

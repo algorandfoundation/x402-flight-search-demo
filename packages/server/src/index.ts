@@ -1,38 +1,20 @@
-import cors from 'cors';
-import express from 'express';
-import { config } from './config.js';
-import { searchFlights } from './flights.js';
-import { interpretMessage } from './interpret.js';
-import { requirePayment } from './payment.js';
+// Load the monorepo-ROOT .env here, at the executable entrypoint — NOT in
+// config.ts (library code, kept hermetic for tests). `npm run dev -w <pkg>` runs
+// with cwd = the package dir, so plain `dotenv/config` (cwd-relative) would miss
+// the root .env and config would silently fall back to placeholder defaults
+// (e.g. the wrong payTo). Resolve the root .env relative to THIS file, and load
+// it BEFORE importing app/config so process.env is populated when config reads it.
+import { config as loadEnv } from 'dotenv';
+import { fileURLToPath } from 'node:url';
 
-const app = express();
+async function main(): Promise<void> {
+  loadEnv({ path: fileURLToPath(new URL('../../../.env', import.meta.url)) });
+  const { createApp } = await import('./app.js');
+  const { config } = await import('./config.js');
 
-app.use(cors({ origin: config.clientOrigin }));
-app.use(express.json());
+  createApp().listen(config.port, () => {
+    console.log(`Resource server listening on http://localhost:${config.port}`);
+  });
+}
 
-app.post('/api/search', requirePayment, async (req, res, next) => {
-  try {
-    const body = req.body as { message?: string };
-    if (!body.message) {
-      res.status(400).json({ error: 'message is required' });
-      return;
-    }
-
-    const query = await interpretMessage(body.message);
-    res.json({
-      query,
-      result: await searchFlights(query)
-    });
-  } catch (error) {
-    next(error);
-  }
-});
-
-app.use((error: unknown, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
-  console.error(error);
-  res.status(500).json({ error: error instanceof Error ? error.message : 'Internal server error' });
-});
-
-app.listen(config.port, () => {
-  console.log(`Scaffold API listening on http://localhost:${config.port}`);
-});
+void main();
